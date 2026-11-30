@@ -1,0 +1,20 @@
+node_modules/
+dist/
+dist-ssr/
+
+.env
+.env.*
+!.env.example
+
+uploads/
+
+logs/
+*.log
+*.local
+
+.DS_Store
+.vscode/
+.idea/
+
+# Expo local files
+.expo/

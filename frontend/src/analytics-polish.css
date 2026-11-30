@@ -1,0 +1,279 @@
+/* =========================================
+   DARS ANALYTICS
+   ========================================= */
+
+.analytics-page {
+  max-width: 1440px;
+}
+
+.analytics-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.analytics-stat-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 21px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.analytics-stat-label {
+  color: var(--ink-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.analytics-stat-card strong {
+  margin: 9px 0 5px;
+  color: var(--maroon-deep);
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.analytics-stat-caption {
+  color: var(--ink-muted);
+  font-size: 0.7rem;
+}
+
+.analytics-panel {
+  min-width: 0;
+  margin-bottom: 20px;
+  padding: 23px;
+  border-top: 3px solid var(--maroon);
+}
+
+.analytics-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.analytics-panel-heading h2 {
+  margin: 0 0 5px;
+  color: var(--maroon-deep);
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+}
+
+.analytics-panel-heading p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.analytics-grid > .analytics-panel {
+  height: 100%;
+}
+
+.analytics-loading,
+.analytics-empty {
+  padding: 25px 12px;
+  color: var(--ink-muted);
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+.analytics-bookmark-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.analytics-bookmark-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.analytics-bookmark-list li:first-child {
+  padding-top: 0;
+}
+
+.analytics-bookmark-list li:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.analytics-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  color: var(--gold-deep);
+  background: var(--gold-tint);
+  border-radius: 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.analytics-bookmark-list li > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.analytics-bookmark-list li > div strong {
+  overflow: hidden;
+  color: var(--ink-text);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.analytics-bookmark-list li > div span {
+  color: var(--ink-muted);
+  font-size: 0.7rem;
+}
+
+.analytics-bookmark-list li > b {
+  flex-shrink: 0;
+  color: var(--maroon);
+  font-size: 0.78rem;
+}
+
+.analytics-recent-heading {
+  align-items: center;
+}
+
+.analytics-page .month-chart {
+  height: 205px;
+  padding-top: 25px;
+}
+
+.analytics-page .month-bar {
+  min-height: 3px;
+}
+
+.analytics-page .month-label {
+  font-size: 0.7rem;
+}
+
+.analytics-page .chart-legend {
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.analytics-page .donut-wrap {
+  justify-content: center;
+}
+
+.analytics-page .donut {
+  width: 145px;
+  height: 145px;
+}
+
+.analytics-page .donut-hole {
+  inset: 23px;
+}
+
+.analytics-page .bar-chart {
+  gap: 17px;
+}
+
+.analytics-page .bar-track {
+  height: 9px;
+}
+
+.analytics-page .bar-label {
+  width: 105px;
+}
+
+:root[data-theme="dark"] .analytics-stat-card,
+:root[data-theme="dark"] .analytics-panel {
+  background: var(--surface);
+  border-color: var(--rule);
+}
+
+:root[data-theme="dark"] .analytics-stat-card strong,
+:root[data-theme="dark"] .analytics-panel-heading h2 {
+  color: var(--gold);
+}
+
+:root[data-theme="dark"] .analytics-bookmark-list li > div strong {
+  color: var(--ink-text);
+}
+
+:root[data-theme="dark"] .analytics-bookmark-list li > b {
+  color: var(--gold);
+}
+
+:root[data-theme="dark"] .analytics-bookmark-list li {
+  border-color: var(--rule);
+}
+
+@media (max-width: 1000px) {
+  .analytics-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .analytics-stat-grid {
+    gap: 10px;
+  }
+
+  .analytics-stat-card {
+    padding: 15px;
+  }
+
+  .analytics-stat-card strong {
+    font-size: 1.6rem;
+  }
+
+  .analytics-stat-label {
+    font-size: 0.7rem;
+  }
+
+  .analytics-panel {
+    padding: 17px;
+  }
+
+  .analytics-panel-heading h2 {
+    font-size: 1.1rem;
+  }
+
+  .analytics-panel-heading p {
+    font-size: 0.72rem;
+  }
+
+  .analytics-page .bar-label {
+    width: 80px;
+    font-size: 0.74rem;
+  }
+
+  .analytics-recent-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

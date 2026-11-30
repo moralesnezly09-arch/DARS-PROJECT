@@ -1,0 +1,137 @@
+/* =========================================
+   DARS LOGIN AND AUTHENTICATION
+   ========================================= */
+
+.auth-page {
+  padding: 20px;
+}
+
+.auth-form {
+  width: 100%;
+  max-width: 390px;
+  padding: 27px 29px;
+  gap: 0.25rem;
+}
+
+.auth-form h2 {
+  margin-bottom: 4px;
+  font-size: 1.8rem;
+}
+
+.auth-form > p {
+  margin: 0 0 10px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.auth-form label {
+  margin-top: 11px;
+  margin-bottom: 5px;
+  font-size: 0.78rem;
+}
+
+.auth-form input {
+  min-height: 42px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+}
+
+.auth-form button:not(.auth-link-button) {
+  min-height: 42px;
+  margin-top: 15px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+}
+
+.auth-form .login-help {
+  margin-top: 12px;
+  font-size: 0.78rem;
+}
+
+.auth-form .login-help summary {
+  padding: 9px 11px;
+}
+
+.auth-form .login-help-body {
+  padding: 0 11px 11px;
+  font-size: 0.76rem;
+}
+
+.auth-form .login-help-body p {
+  font-size: 0.75rem;
+}
+
+.auth-form .auth-link-button {
+  margin-top: 7px;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 600px) {
+  .auth-page {
+    min-height: 100svh;
+    padding: 14px;
+  }
+
+  .auth-form {
+    max-width: 360px;
+    padding: 23px 21px;
+    border-radius: 12px;
+  }
+
+  .auth-form h2 {
+    font-size: 1.6rem;
+  }
+
+  .auth-form > p {
+    font-size: 0.8rem;
+  }
+
+  .auth-form label {
+    margin-top: 10px;
+  }
+
+  .auth-form input {
+    min-height: 40px;
+    padding: 9px 11px;
+    font-size: 0.85rem;
+  }
+
+  .auth-form button:not(.auth-link-button) {
+    min-height: 40px;
+    margin-top: 13px;
+  }
+}
+
+:root[data-theme="dark"] .auth-form {
+  background: var(--surface);
+  border-color: var(--rule);
+}
+
+:root[data-theme="dark"] .auth-form h2 {
+  color: var(--gold);
+}
+
+.login-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+  font-size: 0.78rem;
+}
+
+.login-forgot-row a,
+.auth-register-link a {
+  color: var(--maroon);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.login-forgot-row a:hover,
+.auth-register-link a:hover {
+  text-decoration: underline;
+}
+
+.auth-form .auth-register-link {
+  margin: 13px 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+}
