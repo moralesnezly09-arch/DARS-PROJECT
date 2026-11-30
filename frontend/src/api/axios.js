@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://192.168.1.192:5000/api",
+  baseURL: "https://dars-backend-yooh.onrender.com/api",
 });
 
 api.interceptors.request.use((config) => {

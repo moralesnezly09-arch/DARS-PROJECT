@@ -1,8 +1,10 @@
+
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../api/axios";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://192.168.1.192:5000";
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "https://dars-backend-yooh.onrender.com";
 
 function PaperDetail() {
   const { id } = useParams();
@@ -22,6 +24,7 @@ function PaperDetail() {
         setPaper(response.data);
       } catch (err) {
         console.error("Error fetching paper:", err);
+
         setError(
           err.response?.data?.message ||
             "Unable to load this research paper. Please try again."
@@ -48,6 +51,7 @@ function PaperDetail() {
       }));
     } catch (err) {
       console.error("Bookmark error:", err);
+
       window.alert(
         err.response?.data?.message ||
           "Unable to update bookmark. Please try again."
@@ -59,7 +63,10 @@ function PaperDetail() {
 
   const getDocumentUrl = () => {
     if (!paper?.filePath) return "";
-    if (paper.filePath.startsWith("http")) return paper.filePath;
+
+    if (paper.filePath.startsWith("http")) {
+      return paper.filePath;
+    }
 
     return `${API_BASE_URL.replace(/\/$/, "")}/${paper.filePath.replace(
       /^\//,
@@ -108,10 +115,14 @@ function PaperDetail() {
   }
 
   const documentUrl = getDocumentUrl();
+
   const keywords = Array.isArray(paper.keywords)
     ? paper.keywords
     : typeof paper.keywords === "string"
-      ? paper.keywords.split(",").map((keyword) => keyword.trim()).filter(Boolean)
+      ? paper.keywords
+          .split(",")
+          .map((keyword) => keyword.trim())
+          .filter(Boolean)
       : [];
 
   const relatedPapers = Array.isArray(paper.relatedPapers)
@@ -132,6 +143,7 @@ function PaperDetail() {
         >
           <path d="m15 18-6-6 6-6" />
         </svg>
+
         <span>Back to Research Archive</span>
       </Link>
 
@@ -139,7 +151,9 @@ function PaperDetail() {
         {/* Research title and author */}
         <section className="paper-title-section">
           <div className="paper-title-content">
-            <span className="paper-detail-eyebrow">RESEARCH PAPER</span>
+            <span className="paper-detail-eyebrow">
+              RESEARCH PAPER
+            </span>
 
             <h1 className="paper-detail-title">{paper.title}</h1>
 
@@ -223,7 +237,10 @@ function PaperDetail() {
 
             <div className="paper-keyword-list">
               {keywords.map((keyword, index) => (
-                <span className="paper-keyword" key={`${keyword}-${index}`}>
+                <span
+                  className="paper-keyword"
+                  key={`${keyword}-${index}`}
+                >
                   {keyword}
                 </span>
               ))}
@@ -234,13 +251,16 @@ function PaperDetail() {
         {/* Abstract */}
         <section className="paper-detail-section paper-abstract-section">
           <div className="paper-section-heading">
-            <span className="paper-section-kicker">ABOUT THE STUDY</span>
+            <span className="paper-section-kicker">
+              ABOUT THE STUDY
+            </span>
             <h2>Abstract</h2>
           </div>
 
           <div className="paper-abstract-content">
             <p>
-              {paper.abstract || "No abstract available for this research paper."}
+              {paper.abstract ||
+                "No abstract available for this research paper."}
             </p>
           </div>
         </section>
@@ -333,6 +353,7 @@ function PaperDetail() {
                     <strong>Document Preview</strong>
                     <span>Read the research paper below</span>
                   </div>
+
                   <span className="paper-preview-format">PDF</span>
                 </div>
 
@@ -356,6 +377,7 @@ function PaperDetail() {
                 <path d="M14 2v6h6" />
                 <path d="M8 13h8M8 17h5" />
               </svg>
+
               <p>No research document has been uploaded.</p>
             </div>
           )}
@@ -365,7 +387,9 @@ function PaperDetail() {
         {relatedPapers.length > 0 && (
           <section className="paper-detail-section related-papers">
             <div className="paper-section-heading">
-              <span className="paper-section-kicker">KEEP EXPLORING</span>
+              <span className="paper-section-kicker">
+                KEEP EXPLORING
+              </span>
               <h2>Related Research</h2>
             </div>
 
@@ -385,7 +409,9 @@ function PaperDetail() {
 
                     <p>
                       {relatedPaper.author || "Unknown Author"}
-                      {relatedPaper.year ? ` · ${relatedPaper.year}` : ""}
+                      {relatedPaper.year
+                        ? ` · ${relatedPaper.year}`
+                        : ""}
                     </p>
                   </div>
 
