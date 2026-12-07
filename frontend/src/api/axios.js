@@ -25,7 +25,11 @@ export const API_BASE_URL = (envApiUrl || `${API_ORIGIN}/api`).replace(
 
 export function getAssetUrl(filePath) {
   if (!filePath) return "";
-  if (filePath.startsWith("http://") || filePath.startsWith("https://")) {
+  if (
+    filePath.startsWith("http://") ||
+    filePath.startsWith("https://") ||
+    filePath.startsWith("data:")
+  ) {
     return filePath;
   }
   return `${API_ORIGIN}${filePath.startsWith("/") ? "" : "/"}${filePath}`;

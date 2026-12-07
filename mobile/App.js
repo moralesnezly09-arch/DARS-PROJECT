@@ -18,7 +18,8 @@ import {
 } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
-import api, { getAssetUrl } from "./src/api";
+import api from "./src/api";
+import { UserAvatar } from "./src/components/UI";
 import { AuthProvider, useApp } from "./src/context/AuthContext";
 import {
   ForgotPasswordScreen,
@@ -324,7 +325,6 @@ function AuthenticatedApp() {
     : isFaculty
     ? facultyTabs
     : studentTabs;
-  const avatarUrl = getAssetUrl(user?.profilePicture);
 
   return (
     <SafeAreaView
@@ -424,16 +424,11 @@ function AuthenticatedApp() {
                   ]}
                   accessibilityLabel="Open profile"
                 >
-                  {avatarUrl ? (
-                    <Image
-                      source={{ uri: avatarUrl }}
-                      style={{ width: "100%", height: "100%" }}
-                    />
-                  ) : (
-                    <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 13 }}>
-                      {(user?.name || "U").charAt(0).toUpperCase()}
-                    </Text>
-                  )}
+                  <UserAvatar
+                    name={user?.name}
+                    profilePicture={user?.profilePicture}
+                    size={33}
+                  />
                 </TouchableOpacity>
               </View>
             </View>

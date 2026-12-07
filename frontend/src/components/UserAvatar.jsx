@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getAssetUrl } from "../api/axios";
 
 function UserAvatar({ name, profilePicture, size = 36, className = "topbar-avatar" }) {
   const [failed, setFailed] = useState(false);
   const src = getAssetUrl(profilePicture);
   const initial = (name || "U").trim().charAt(0).toUpperCase() || "U";
+
+  useEffect(() => {
+    setFailed(false);
+  }, [profilePicture]);
 
   return (
     <span

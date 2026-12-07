@@ -2,6 +2,8 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
+const path = require("path");
+const fs = require("fs");
 
 const User = require("../models/User");
 const { protect, adminOnly } = require("../middleware/auth");
@@ -16,6 +18,48 @@ const {
 } = require("../constants/academic");
 
 const router = express.Router();
+
+/* =========================================
+   SERVE USER AVATAR FROM MONGODB (OR DISK FALLBACK)
+   GET /api/users/avatar/:id
+========================================= */
+
+router.get("/avatar/:id", async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).end();
+    }
+
+    const user = await User.findById(req.params.id).select(
+      "+avatarData.data +avatarData.contentType profilePicture"
+    );
+    if (!user) {
+      return res.status(404).end();
+    }
+
+    if (user.avatarData?.data && user.avatarData.data.length > 0) {
+      res.setHeader("Content-Type", user.avatarData.contentType || "image/jpeg");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return res.send(user.avatarData.data);
+    }
+
+    if (user.profilePicture && user.profilePicture.startsWith("/uploads/")) {
+      const diskPath = path.join(
+        __dirname,
+        "..",
+        user.profilePicture.replace(/^\//, "")
+      );
+      if (fs.existsSync(diskPath)) {
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        return res.sendFile(diskPath);
+      }
+    }
+
+    return res.status(404).end();
+  } catch (error) {
+    return res.status(500).end();
+  }
+});
 
 /* =========================================
    GET USER PROFILE
@@ -114,7 +158,11 @@ router.put(
 
       if (req.file) {
         unlinkPublicUpload(user.profilePicture);
-        user.profilePicture = `/uploads/avatars/${req.file.filename}`;
+        user.avatarData = {
+          data: req.file.buffer,
+          contentType: req.file.mimetype || "image/jpeg",
+        };
+        user.profilePicture = `/api/users/avatar/${user._id}?v=${Date.now()}`;
       }
 
       await user.save();

@@ -72,7 +72,11 @@ export async function setApiOrigin(origin) {
 
 export function getAssetUrl(filePath) {
   if (!filePath) return "";
-  if (filePath.startsWith("http://") || filePath.startsWith("https://")) {
+  if (
+    filePath.startsWith("http://") ||
+    filePath.startsWith("https://") ||
+    filePath.startsWith("data:")
+  ) {
     return filePath;
   }
   return `${currentOrigin}${filePath.startsWith("/") ? "" : "/"}${filePath}`;

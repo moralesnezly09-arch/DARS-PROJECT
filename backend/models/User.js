@@ -100,6 +100,17 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    avatarData: {
+      data: {
+        type: Buffer,
+        select: false,
+      },
+      contentType: {
+        type: String,
+        default: "",
+        select: false,
+      },
+    },
     resetPasswordCode: {
       type: String,
       default: null,

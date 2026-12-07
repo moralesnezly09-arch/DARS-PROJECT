@@ -425,6 +425,10 @@ export function UserAvatar({ name, profilePicture, size = 40 }) {
   const uri = getAssetUrl(profilePicture);
   const initial = (name || "U").trim().charAt(0).toUpperCase() || "U";
 
+  useEffect(() => {
+    setFailed(false);
+  }, [profilePicture]);
+
   return (
     <View
       style={{

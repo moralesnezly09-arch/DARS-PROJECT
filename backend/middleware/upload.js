@@ -51,21 +51,8 @@ const uploadPaperFields = paperUpload.fields([
   { name: "approvalSheet", maxCount: 1 },
 ]);
 
-const avatarStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    fs.mkdirSync(AVATARS_DIR, { recursive: true });
-    cb(null, AVATARS_DIR);
-  },
-  filename: (req, file, cb) => {
-    cb(
-      null,
-      `${req.user.id}-${Date.now()}${path.extname(file.originalname)}`
-    );
-  },
-});
-
 const avatarUpload = multer({
-  storage: avatarStorage,
+  storage: multer.memoryStorage(),
   limits: {
     fileSize: 5 * 1024 * 1024,
   },

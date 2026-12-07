@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
-import api, { getAssetUrl } from "../api";
+import api from "../api";
 import { CICS_PROGRAMS } from "../theme";
 import { useApp } from "../context/AuthContext";
 import {
@@ -864,8 +864,6 @@ export function ProfileSettingsScreen({ onOpenContent }) {
     }
   };
 
-  const avatarUrl = getAssetUrl(user?.profilePicture);
-
   return (
     <PageScroll>
       <Card style={{ gap: 12 }}>
@@ -876,13 +874,11 @@ export function ProfileSettingsScreen({ onOpenContent }) {
               { backgroundColor: colors.maroon, borderColor: colors.gold },
             ]}
           >
-            {avatarUrl ? (
-              <Image source={{ uri: avatarUrl }} style={{ width: "100%", height: "100%" }} />
-            ) : (
-              <Text style={{ color: "#FFF", fontSize: 22, fontWeight: "700" }}>
-                {(user?.name || "U").charAt(0).toUpperCase()}
-              </Text>
-            )}
+            <UserAvatar
+              name={user?.name}
+              profilePicture={user?.profilePicture}
+              size={60}
+            />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text }}>

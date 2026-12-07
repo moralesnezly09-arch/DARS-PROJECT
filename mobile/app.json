@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "DARS — ZPPSU CICS",
+    "name": "DARS",
     "slug": "dars-cics",
     "scheme": "dars-cics",
     "version": "1.0.0",
@@ -34,6 +34,11 @@
     },
     "plugins": [
       "./plugins/withCleartextTraffic"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "1585b035-04e0-45b8-a23a-3f6a38a528a1"
+      }
+    }
   }
 }

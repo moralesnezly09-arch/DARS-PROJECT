@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { DARK_COLORS, LIGHT_COLORS } from "../theme";
-import { initApiOrigin, setUnauthorizedHandler } from "../api";
+import api, { initApiOrigin, setUnauthorizedHandler } from "../api";
 
 const AuthContext = createContext();
 
@@ -45,6 +45,15 @@ export function AuthProvider({ children }) {
           const parsed = JSON.parse(savedUser);
           if (parsed && parsed.role) {
             setUser(parsed);
+            api
+              .get("/users/profile")
+              .then((res) => {
+                if (res.data && res.data.role) {
+                  setUser(res.data);
+                  AsyncStorage.setItem("dars_user", JSON.stringify(res.data)).catch(() => {});
+                }
+              })
+              .catch(() => {});
           } else {
             await clearAuthStorage();
           }
