@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
-import { useToast } from "../context/ToastContext";
 import PaperCard from "../components/PaperCard";
-import PaperSkeletons from "../components/PaperSkeletons";
 import {
   BookmarkIcon,
   CategoriesIcon,
@@ -15,14 +13,10 @@ import {
 
 function Home() {
   const { user } = useAuth();
-  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [searchInput, setSearchInput] = useState("");
   const [recentPapers, setRecentPapers] = useState([]);
-  const [totalPapersCount, setTotalPapersCount] = useState(0);
-  const [nextColloquium, setNextColloquium] = useState(null);
-  const [programTab, setProgramTab] = useState("ALL");
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [searchHistory, setSearchHistory] = useState([]);
   const [bookmarkCount, setBookmarkCount] = useState(0);
@@ -37,21 +31,18 @@ function Home() {
         setLoading(true);
         setError("");
 
-        const [papersRes, viewedRes, historyRes, bookmarksRes, colRes] =
+        const [papersRes, viewedRes, historyRes, bookmarksRes] =
           await Promise.allSettled([
             api.get("/papers", { params: { sort: "newest" } }),
             api.get("/papers/recently-viewed"),
             api.get("/users/search-history"),
             api.get("/bookmarks"),
-            api.get("/colloquium"),
           ]);
 
         if (!mounted) return;
 
         if (papersRes.status === "fulfilled") {
-          const allPapers = papersRes.value.data || [];
-          setTotalPapersCount(allPapers.length);
-          setRecentPapers(allPapers);
+          setRecentPapers((papersRes.value.data || []).slice(0, 4));
         } else {
           setError("Unable to load research papers.");
         }
@@ -66,15 +57,6 @@ function Home() {
 
         if (bookmarksRes.status === "fulfilled") {
           setBookmarkCount((bookmarksRes.value.data || []).length);
-        }
-
-        if (colRes.status === "fulfilled") {
-          const list = Array.isArray(colRes.value.data) ? colRes.value.data : [];
-          const active =
-            list.find((c) => c.status === "ongoing") ||
-            list.find((c) => c.status === "upcoming") ||
-            null;
-          setNextColloquium(active);
         }
       } finally {
         if (mounted) setLoading(false);
@@ -104,25 +86,12 @@ function Home() {
         )
       );
       setBookmarkCount((count) => Math.max(0, count + (nextFlag ? 1 : -1)));
-      showToast(
-        nextFlag ? "Saved to Bookmarks" : "Removed from Bookmarks",
-        nextFlag ? "success" : "info"
-      );
     } catch (err) {
-      showToast(
-        err.response?.data?.message || "Could not update bookmark.",
-        "error"
+      window.alert(
+        err.response?.data?.message || "Could not update bookmark."
       );
     }
   };
-
-  const visibleRecentPapers = (
-    programTab === "ALL"
-      ? recentPapers
-      : recentPapers.filter(
-          (p) => String(p.course || "").toUpperCase() === programTab
-        )
-  ).slice(0, 4);
 
   const firstName = user?.name?.trim()?.split(" ")[0] || "Student";
 
@@ -149,25 +118,6 @@ function Home() {
               My Submissions
             </Link>
           </div>
-        </div>
-
-        <div className="hero-summary-pills">
-          <Link to="/papers" className="hero-summary-pill">
-            {totalPapersCount} Approved CICS Studies
-          </Link>
-          <Link to="/bookmarks" className="hero-summary-pill">
-            {bookmarkCount} Saved Bookmarks
-          </Link>
-          {nextColloquium && (
-            <Link to="/colloquium" className="hero-summary-pill is-gold">
-              Colloquium:{" "}
-              {new Date(nextColloquium.eventDate).toLocaleDateString("en-PH", {
-                month: "short",
-                day: "numeric",
-              })}{" "}
-              · {nextColloquium.title}
-            </Link>
-          )}
         </div>
 
         <form className="hero-search-form" onSubmit={handleSearchSubmit}>
@@ -257,39 +207,25 @@ function Home() {
 
       {/* 3. Recently Uploaded Papers */}
       <section>
-        <div className="section-header-row" style={{ flexWrap: "wrap", gap: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <h3>Recently Uploaded Papers</h3>
-            <div className="view-toggle-group" role="tablist" aria-label="Filter recent studies by program">
-              {["ALL", "BSIT", "BSIS"].map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={programTab === tab}
-                  className={`view-toggle-btn ${programTab === tab ? "is-active" : ""}`}
-                  onClick={() => setProgramTab(tab)}
-                >
-                  {tab === "ALL" ? "All" : tab}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="section-header-row">
+          <h3>Recently Uploaded Papers</h3>
           <Link to="/papers" className="btn-link">
             View all →
           </Link>
         </div>
 
         {loading ? (
-          <PaperSkeletons count={4} />
-        ) : visibleRecentPapers.length === 0 ? (
+          <div className="panel">
+            <p className="field-hint">Loading recent papers...</p>
+          </div>
+        ) : recentPapers.length === 0 ? (
           <div className="empty-box">
             <h3>No papers uploaded yet</h3>
-            <p>Approved {programTab === "ALL" ? "BSIT and BSIS" : programTab} research papers will appear here.</p>
+            <p>Approved BSIT and BSIS research papers will appear here.</p>
           </div>
         ) : (
           <div className="paper-grid">
-            {visibleRecentPapers.map((paper) => (
+            {recentPapers.map((paper) => (
               <PaperCard
                 key={paper._id}
                 paper={paper}

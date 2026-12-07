@@ -12,8 +12,8 @@
   --primary-dark: #1f3142;
   --primary-hover: #2c5786;
   --primary-soft: rgba(56, 105, 158, 0.1);
-  --accent: #c8962e;
-  --accent-soft: #fcf4e0;
+  --accent: #8eaec1;
+  --accent-soft: #e9f0f6;
 
   /* Compatibility aliases */
   --maroon: var(--primary);
@@ -35,8 +35,8 @@
   --success-bg: #eaf5ef;
   --danger: #b42b38;
   --danger-bg: #fceef0;
-  --warning: #855e0d;
-  --warning-bg: #fcf4e0;
+  --warning: #1f3142;
+  --warning-bg: #e7eff7;
 
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-serif: "Source Serif 4", Georgia, serif;
@@ -59,8 +59,8 @@
   --primary-dark: #14202b;
   --primary-hover: #74a8dc;
   --primary-soft: rgba(94, 150, 208, 0.18);
-  --accent: #e0b354;
-  --accent-soft: rgba(224, 179, 84, 0.16);
+  --accent: #9bbbd0;
+  --accent-soft: rgba(94, 150, 208, 0.18);
 
   --bg: #0f161d;
   --surface: #17222d;
@@ -74,8 +74,8 @@
   --success-bg: rgba(34, 102, 68, 0.24);
   --danger: #eb727e;
   --danger-bg: rgba(180, 43, 56, 0.24);
-  --warning: #f2cc78;
-  --warning-bg: rgba(224, 179, 84, 0.18);
+  --warning: #bed6ea;
+  --warning-bg: rgba(94, 150, 208, 0.22);
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
@@ -3442,164 +3442,4 @@ textarea {
   .bottom-nav-item {
     font-size: 0.65rem;
   }
-}
-
-/* ==========================================================================
-   DARS UI POLISH: SKELETONS, TOASTS, BSIS ACCENT, VIEW TOGGLES & PILLS
-   ========================================================================== */
-
-.paper-card.is-bsis {
-  border-left-color: var(--gold);
-}
-
-.paper-list-view {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.paper-list-view .paper-card {
-  padding: 14px 18px;
-  gap: 7px;
-}
-
-.paper-list-view .paper-card-abstract {
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.keyword-pill-btn {
-  text-decoration: none;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-
-.keyword-pill-btn:hover {
-  background: var(--maroon-soft);
-  border-color: var(--maroon);
-  color: var(--maroon);
-  text-decoration: none;
-}
-
-.view-toggle-group {
-  display: inline-flex;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--surface);
-}
-
-.view-toggle-btn {
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 6px 11px;
-  cursor: pointer;
-}
-
-.view-toggle-btn.is-active {
-  background: var(--maroon);
-  color: #ffffff;
-}
-
-.hero-summary-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.hero-summary-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.13);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  text-decoration: none;
-}
-
-.hero-summary-pill:hover {
-  background: rgba(255, 255, 255, 0.22);
-  text-decoration: none;
-}
-
-.hero-summary-pill.is-gold {
-  background: rgba(200, 150, 46, 0.24);
-  border-color: rgba(224, 179, 84, 0.6);
-  color: #fef3c7;
-}
-
-@keyframes dars-shimmer {
-  0% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.55;
-  }
-}
-
-.skeleton-card {
-  pointer-events: none;
-}
-
-.skeleton-line {
-  display: block;
-  height: 14px;
-  border-radius: 6px;
-  background: var(--border);
-  animation: dars-shimmer 1.35s ease-in-out infinite;
-}
-
-.toast-stack {
-  position: fixed;
-  top: 76px;
-  right: 20px;
-  z-index: 2000;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: min(360px, calc(100vw - 24px));
-}
-
-.toast-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 14px;
-  border-radius: 10px;
-  font-size: 0.87rem;
-  font-weight: 600;
-  background: var(--primary-dark);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: var(--shadow-md);
-}
-
-.toast-success {
-  background: #1d5c3c;
-  border-color: rgba(102, 190, 139, 0.5);
-}
-
-.toast-error {
-  background: #9f222e;
-  border-color: rgba(235, 114, 126, 0.5);
-}
-
-.toast-close {
-  border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 1.15rem;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0 2px;
 }

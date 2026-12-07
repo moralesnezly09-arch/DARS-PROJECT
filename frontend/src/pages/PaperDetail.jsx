@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api, { getAssetUrl } from "../api/axios";
 import { useAuth } from "../context/AuthContext";
-import { useToast } from "../context/ToastContext";
 import { getProgramLabel } from "../constants/academic";
 import {
   CloseIcon,
@@ -14,7 +13,6 @@ import {
 function PaperDetail() {
   const { id } = useParams();
   const { user } = useAuth();
-  const { showToast } = useToast();
 
   const [paper, setPaper] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -68,15 +66,10 @@ function PaperDetail() {
         ...prev,
         isBookmarked: Boolean(response.data.isBookmarked),
       }));
-      showToast(
-        response.data.isBookmarked ? "Saved to Bookmarks" : "Removed from Bookmarks",
-        response.data.isBookmarked ? "success" : "info"
-      );
     } catch (err) {
-      showToast(
+      window.alert(
         err.response?.data?.message ||
-          "Unable to update bookmark. Please try again.",
-        "error"
+          "Unable to update bookmark. Please try again."
       );
     } finally {
       setBookmarkLoading(false);

@@ -7,11 +7,7 @@ function PaperCard({ paper, onToggleBookmark, busy = false }) {
     : [];
 
   return (
-    <article
-      className={`paper-card ${
-        String(paper.course || "").toUpperCase() === "BSIS" ? "is-bsis" : ""
-      }`}
-    >
+    <article className="paper-card">
       <div className="paper-card-top">
         <div className="paper-card-badges">
           {paper.course && (
@@ -57,14 +53,9 @@ function PaperCard({ paper, onToggleBookmark, busy = false }) {
       {keywords.length > 0 && (
         <div className="paper-card-keywords">
           {keywords.map((kw, idx) => (
-            <Link
-              to={`/papers?search=${encodeURIComponent(kw)}`}
-              className="keyword-pill keyword-pill-btn"
-              key={`${kw}-${idx}`}
-              title={`Filter papers by "${kw}"`}
-            >
+            <span className="keyword-pill" key={`${kw}-${idx}`}>
               {kw}
-            </Link>
+            </span>
           ))}
         </div>
       )}
