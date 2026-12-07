@@ -2842,6 +2842,26 @@ textarea {
   gap: 11px;
 }
 
+.bar-chart-scroll {
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.bar-row-link {
+  text-decoration: none;
+  color: inherit;
+  border-radius: 6px;
+  padding: 3px 4px;
+  margin: -3px -4px;
+  transition: background-color 0.14s ease;
+}
+
+.bar-row-link:hover {
+  text-decoration: none;
+  background: var(--surface-muted);
+}
+
 .bar-row {
   display: grid;
   grid-template-columns: 92px minmax(0, 1fr) 48px;

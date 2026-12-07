@@ -14,31 +14,47 @@ function formatDate(date) {
   });
 }
 
-function BarList({ items = [], labelKey, color = "maroon" }) {
+function BarList({ items = [], labelKey, color = "maroon", maxVisible = 6 }) {
+  const [expanded, setExpanded] = useState(false);
   const max = Math.max(...items.map((item) => Number(item.count || 0)), 1);
 
   if (!items.length) {
     return <p className="field-hint">No data available yet.</p>;
   }
 
+  const hasMore = items.length > maxVisible;
+  const visibleItems = expanded ? items : items.slice(0, maxVisible);
+
   return (
-    <div className="bar-chart">
-      {items.map((item, idx) => {
-        const label = item[labelKey] || item._id || "Unspecified";
-        const count = Number(item.count || 0);
-        return (
-          <div className="bar-row" key={`${label}-${idx}`}>
-            <span className="bar-label">{label}</span>
-            <div className="bar-track">
-              <div
-                className={`bar-fill ${color === "gold" ? "bar-fill-gold" : ""}`}
-                style={{ width: `${(count / max) * 100}%` }}
-              />
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className={`bar-chart ${expanded && hasMore ? "bar-chart-scroll" : ""}`}>
+        {visibleItems.map((item, idx) => {
+          const label = item[labelKey] || item._id || "Unspecified";
+          const count = Number(item.count || 0);
+          return (
+            <div className="bar-row" key={`${label}-${idx}`}>
+              <span className="bar-label">{label}</span>
+              <div className="bar-track">
+                <div
+                  className={`bar-fill ${color === "gold" ? "bar-fill-gold" : ""}`}
+                  style={{ width: `${(count / max) * 100}%` }}
+                />
+              </div>
+              <span className="bar-value">{count.toLocaleString()}</span>
             </div>
-            <span className="bar-value">{count.toLocaleString()}</span>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+      {hasMore && (
+        <button
+          type="button"
+          className="btn-link"
+          style={{ alignSelf: "flex-start" }}
+          onClick={() => setExpanded((prev) => !prev)}
+        >
+          {expanded ? `Show top ${maxVisible}` : `Show all (${items.length})`}
+        </button>
+      )}
     </div>
   );
 }
@@ -119,7 +135,9 @@ function Analytics() {
   }
 
   const byCourse = Array.isArray(data?.byCourse) ? data.byCourse : [];
-  const byYear = Array.isArray(data?.byYear) ? data.byYear : [];
+  const byYear = Array.isArray(data?.byYear)
+    ? [...data.byYear].sort((a, b) => Number(b.year || 0) - Number(a.year || 0))
+    : [];
   const bySemester = Array.isArray(data?.bySemester) ? data.bySemester : [];
   const studentsByProgram = Array.isArray(data?.studentsByProgram)
     ? data.studentsByProgram

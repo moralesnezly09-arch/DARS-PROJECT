@@ -86,6 +86,7 @@ export function AdminDashboardScreen({ onNavigate }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [showAllYears, setShowAllYears] = useState(false);
 
   const loadSummary = async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -105,7 +106,10 @@ export function AdminDashboardScreen({ onNavigate }) {
 
   const firstName = user?.name?.trim()?.split(" ")[0] || "Admin";
   const byCourse = Array.isArray(data?.byCourse) ? data.byCourse : [];
-  const byYear = Array.isArray(data?.byYear) ? data.byYear : [];
+  const byYear = Array.isArray(data?.byYear)
+    ? [...data.byYear].sort((a, b) => Number(b.year || 0) - Number(a.year || 0))
+    : [];
+  const visibleYears = showAllYears ? byYear : byYear.slice(0, 5);
   const monthly = Array.isArray(data?.monthly) ? data.monthly : [];
   const recentPapers = Array.isArray(data?.recentPapers) ? data.recentPapers : [];
   const recentStudents = Array.isArray(data?.recentStudents) ? data.recentStudents : [];
@@ -219,11 +223,30 @@ export function AdminDashboardScreen({ onNavigate }) {
           </Card>
 
           <Card style={{ gap: 10 }}>
-            <SectionHeader title="Papers per Year" />
+            <SectionHeader
+              title="Papers per Year"
+              subtitle={
+                byYear.length > 5 && !showAllYears
+                  ? `Showing latest 5 of ${byYear.length} years`
+                  : undefined
+              }
+              actionLabel={
+                byYear.length > 5
+                  ? showAllYears
+                    ? "Latest 5"
+                    : `Show all (${byYear.length})`
+                  : undefined
+              }
+              onAction={
+                byYear.length > 5
+                  ? () => setShowAllYears((prev) => !prev)
+                  : undefined
+              }
+            />
             {byYear.length === 0 ? (
               <Text style={{ color: colors.textMuted }}>No data yet.</Text>
             ) : (
-              byYear.map((item) => (
+              visibleYears.map((item) => (
                 <ProgressBarRow
                   key={item.year}
                   label={String(item.year)}
@@ -1078,6 +1101,7 @@ export function AdminAnalyticsScreen() {
   const [yearFilter, setYearFilter] = useState("");
   const [semesterFilter, setSemesterFilter] = useState("");
   const [programFilter, setProgramFilter] = useState("");
+  const [showAllYears, setShowAllYears] = useState(false);
 
   const loadSummary = (filters = {}) => {
     setLoading(true);
@@ -1109,7 +1133,10 @@ export function AdminAnalyticsScreen() {
   }
 
   const byCourse = Array.isArray(data?.byCourse) ? data.byCourse : [];
-  const byYear = Array.isArray(data?.byYear) ? data.byYear : [];
+  const byYear = Array.isArray(data?.byYear)
+    ? [...data.byYear].sort((a, b) => Number(b.year || 0) - Number(a.year || 0))
+    : [];
+  const visibleYears = showAllYears ? byYear : byYear.slice(0, 5);
   const bySemester = Array.isArray(data?.bySemester) ? data.bySemester : [];
   const mostBookmarked = Array.isArray(data?.mostBookmarked) ? data.mostBookmarked : [];
   const monthly = Array.isArray(data?.monthly) ? data.monthly : [];
@@ -1223,8 +1250,27 @@ export function AdminAnalyticsScreen() {
       </Card>
 
       <Card style={{ gap: 10 }}>
-        <SectionHeader title="Papers per Year" />
-        {byYear.map((item) => (
+        <SectionHeader
+          title="Papers per Year"
+          subtitle={
+            byYear.length > 5 && !showAllYears
+              ? `Showing latest 5 of ${byYear.length} years`
+              : undefined
+          }
+          actionLabel={
+            byYear.length > 5
+              ? showAllYears
+                ? "Latest 5"
+                : `Show all (${byYear.length})`
+              : undefined
+          }
+          onAction={
+            byYear.length > 5
+              ? () => setShowAllYears((prev) => !prev)
+              : undefined
+          }
+        />
+        {visibleYears.map((item) => (
           <ProgressBarRow
             key={item.year}
             label={String(item.year)}

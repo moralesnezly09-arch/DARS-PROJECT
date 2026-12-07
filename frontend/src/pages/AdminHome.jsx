@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import UserAvatar from "../components/UserAvatar";
-import { ChartIcon, PapersIcon, StudentsIcon } from "../components/Icons";
+import { ChartIcon, PapersIcon, ShieldIcon, StudentsIcon } from "../components/Icons";
 
 function formatDate(date) {
   if (!date) return "—";
@@ -21,6 +21,7 @@ function AdminHome() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showAllYears, setShowAllYears] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -54,7 +55,10 @@ function AdminHome() {
   const totalStudents = Number(data?.totalStudents || 0);
   const newStudentsThisMonth = Number(data?.newStudentsThisMonth || 0);
   const byCourse = Array.isArray(data?.byCourse) ? data.byCourse : [];
-  const byYear = Array.isArray(data?.byYear) ? data.byYear : [];
+  const byYear = Array.isArray(data?.byYear)
+    ? [...data.byYear].sort((a, b) => Number(b.year || 0) - Number(a.year || 0))
+    : [];
+  const visibleYears = showAllYears ? byYear : byYear.slice(0, 5);
   const monthly = Array.isArray(data?.monthly) ? data.monthly.slice(-6) : [];
   const recentPapers = Array.isArray(data?.recentPapers) ? data.recentPapers : [];
   const recentStudents = Array.isArray(data?.recentStudents) ? data.recentStudents : [];
@@ -142,6 +146,50 @@ function AdminHome() {
             </Link>
           </section>
 
+          <section className="quick-actions-row">
+            <Link to="/admin/papers" className="quick-action-card">
+              <span className="quick-action-icon">
+                <PapersIcon size={19} />
+              </span>
+              <div>
+                <strong>Manage Papers</strong>
+                <span>Upload, edit &amp; archive</span>
+              </div>
+            </Link>
+
+            <Link to="/faculty/reviews" className="quick-action-card">
+              <span className="quick-action-icon">
+                <PapersIcon size={19} />
+              </span>
+              <div>
+                <strong>Review Queue</strong>
+                <span>
+                  {Number(data?.pendingPapersCount || 0)} pending studies
+                </span>
+              </div>
+            </Link>
+
+            <Link to="/admin/colloquium" className="quick-action-card">
+              <span className="quick-action-icon">
+                <ChartIcon size={19} />
+              </span>
+              <div>
+                <strong>Colloquium</strong>
+                <span>Events &amp; schedule</span>
+              </div>
+            </Link>
+
+            <Link to="/admin/audit-logs" className="quick-action-card">
+              <span className="quick-action-icon">
+                <ShieldIcon size={19} />
+              </span>
+              <div>
+                <strong>Audit Trail</strong>
+                <span>Security activity log</span>
+              </div>
+            </Link>
+          </section>
+
           <section className="analytics-two-col">
             <div className="panel">
               <div className="panel-header">
@@ -181,18 +229,38 @@ function AdminHome() {
               <div className="panel-header">
                 <div>
                   <h3>Papers per Year</h3>
-                  <p>Distribution by publication year.</p>
+                  <p>
+                    {byYear.length > 5 && !showAllYears
+                      ? `Showing latest 5 of ${byYear.length} years`
+                      : `Distribution across ${byYear.length} publication ${
+                          byYear.length === 1 ? "year" : "years"
+                        }`}
+                  </p>
                 </div>
+                {byYear.length > 5 && (
+                  <button
+                    type="button"
+                    className="btn-link"
+                    onClick={() => setShowAllYears((prev) => !prev)}
+                  >
+                    {showAllYears ? "Show latest 5" : `Show all (${byYear.length})`}
+                  </button>
+                )}
               </div>
 
               {byYear.length === 0 ? (
                 <p className="field-hint">No publication year data yet.</p>
               ) : (
-                <div className="bar-chart">
-                  {byYear.map((item) => {
+                <div className={`bar-chart ${showAllYears ? "bar-chart-scroll" : ""}`}>
+                  {visibleYears.map((item) => {
                     const count = Number(item.count || 0);
                     return (
-                      <div className="bar-row" key={item.year}>
+                      <Link
+                        to={`/papers?year=${encodeURIComponent(item.year)}`}
+                        className="bar-row bar-row-link"
+                        key={item.year}
+                        title={`View ${item.year} papers`}
+                      >
                         <span className="bar-label">{item.year}</span>
                         <div className="bar-track">
                           <div
@@ -201,7 +269,7 @@ function AdminHome() {
                           />
                         </div>
                         <span className="bar-value">{count}</span>
-                      </div>
+                      </Link>
                     );
                   })}
                 </div>
@@ -270,6 +338,50 @@ function AdminHome() {
                 </div>
               </>
             )}
+          </section>
+
+          <section className="quick-actions-row">
+            <Link to="/admin/papers" className="quick-action-card">
+              <span className="quick-action-icon">
+                <PapersIcon size={19} />
+              </span>
+              <div>
+                <strong>Manage Papers</strong>
+                <span>Upload, edit &amp; archive</span>
+              </div>
+            </Link>
+
+            <Link to="/faculty/reviews" className="quick-action-card">
+              <span className="quick-action-icon">
+                <PapersIcon size={19} />
+              </span>
+              <div>
+                <strong>Review Queue</strong>
+                <span>
+                  {Number(data?.pendingPapersCount || 0)} pending studies
+                </span>
+              </div>
+            </Link>
+
+            <Link to="/admin/colloquium" className="quick-action-card">
+              <span className="quick-action-icon">
+                <ChartIcon size={19} />
+              </span>
+              <div>
+                <strong>Colloquium</strong>
+                <span>Events &amp; schedule</span>
+              </div>
+            </Link>
+
+            <Link to="/admin/audit-logs" className="quick-action-card">
+              <span className="quick-action-icon">
+                <ShieldIcon size={19} />
+              </span>
+              <div>
+                <strong>Audit Trail</strong>
+                <span>Security activity log</span>
+              </div>
+            </Link>
           </section>
 
           <section className="analytics-two-col">
