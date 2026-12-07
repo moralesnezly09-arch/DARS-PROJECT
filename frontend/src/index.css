@@ -1285,12 +1285,12 @@ textarea {
   flex-shrink: 0;
 }
 
-.quick-action-card strong {
+.quick-action-card > div strong {
   display: block;
   font-size: 0.9rem;
 }
 
-.quick-action-card span {
+.quick-action-card > div span {
   display: block;
   font-size: 0.78rem;
   color: var(--text-muted);
