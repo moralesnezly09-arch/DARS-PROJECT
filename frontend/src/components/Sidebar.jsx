@@ -327,13 +327,7 @@ function Sidebar({ children }) {
             </Link>
 
             <div className="topbar-title-group">
-              <span className="topbar-unit">
-                {isAdmin
-                  ? "CICS · Administration"
-                  : isFaculty
-                  ? "CICS · Faculty"
-                  : "DARS · CICS Archive"}
-              </span>
+              <span className="topbar-unit">DARS · CICS ARCHIVE</span>
               <h1 className="topbar-title">{pageTitle}</h1>
             </div>
           </div>
