@@ -56,6 +56,37 @@ const entrySchema = new mongoose.Schema(
       type: [evaluationSchema],
       default: [],
     },
+    audienceComments: [
+      {
+        author: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+          required: true,
+        },
+        authorName: {
+          type: String,
+          default: "",
+          trim: true,
+        },
+        authorRole: {
+          type: String,
+          default: "student",
+        },
+        authorProgram: {
+          type: String,
+          default: "",
+        },
+        message: {
+          type: String,
+          required: true,
+          trim: true,
+        },
+        createdAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
   },
   { _id: true }
 );
@@ -135,6 +166,19 @@ const colloquiumSchema = new mongoose.Schema(
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
+      },
+    ],
+    attendees: [
+      {
+        user: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+          required: true,
+        },
+        joinedAt: {
+          type: Date,
+          default: Date.now,
+        },
       },
     ],
     entries: {

@@ -55,6 +55,11 @@ export function ColloquiumScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [expandedFeedbackIds, setExpandedFeedbackIds] = useState({});
+  const [expandedQaIds, setExpandedQaIds] = useState({});
+  const [commentDrafts, setCommentDrafts] = useState({});
+  const [postingCommentId, setPostingCommentId] = useState("");
+  const [rsvpLoadingId, setRsvpLoadingId] = useState("");
+  const [showAttendees, setShowAttendees] = useState(false);
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
@@ -273,9 +278,55 @@ export function ColloquiumScreen() {
     }
   };
 
+  const toggleRsvp = async (eventId) => {
+    try {
+      setRsvpLoadingId(eventId);
+      setError("");
+      setFeedback("");
+      const res = await api.post(`/colloquium/${eventId}/rsvp`);
+      if (res.data?.event) {
+        setEvents((prev) =>
+          prev.map((item) => (item._id === eventId ? res.data.event : item))
+        );
+      }
+      setFeedback(res.data?.message || "Attendance updated.");
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to update attendance.");
+    } finally {
+      setRsvpLoadingId("");
+    }
+  };
+
+  const postComment = async (eventId, entryId) => {
+    const draft = String(commentDrafts[entryId] || "").trim();
+    if (!draft) return;
+    try {
+      setPostingCommentId(entryId);
+      setError("");
+      const res = await api.post(
+        `/colloquium/${eventId}/entries/${entryId}/comments`,
+        { message: draft }
+      );
+      if (res.data?.event) {
+        setEvents((prev) =>
+          prev.map((item) => (item._id === eventId ? res.data.event : item))
+        );
+      }
+      setCommentDrafts((prev) => ({ ...prev, [entryId]: "" }));
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to post comment.");
+    } finally {
+      setPostingCommentId("");
+    }
+  };
+
   const renderEventProgram = (ev) => {
     const entries = ev.entries || [];
     const panelists = ev.reviewers || [];
+    const attendees = (ev.attendees || []).filter((a) => a && a.user);
+    const isAttending = attendees.some(
+      (a) => String(a.user?._id || a.user) === currentUserId
+    );
     const { month, day } = getColloquiumDateParts(ev.eventDate);
     const highestAvg = entries.reduce((best, item) => {
       const evs = item.evaluations || [];
@@ -413,10 +464,71 @@ export function ColloquiumScreen() {
               </Text>
               <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text, marginTop: 2 }}>
                 {entries.length} {entries.length === 1 ? "Study" : "Studies"} ·{" "}
-                {panelists.length} {panelists.length === 1 ? "Panelist" : "Panelists"}
+                {panelists.length} {panelists.length === 1 ? "Panelist" : "Panelists"} ·{" "}
+                {attendees.length} Attending
               </Text>
             </View>
           </View>
+        </Card>
+
+        {(ev.status !== "completed" || isAttending) ? (
+          <Button
+            title={
+              rsvpLoadingId === ev._id
+                ? "Updating Attendance..."
+                : isAttending
+                ? "Attending ✓ (Tap to Cancel)"
+                : "Attend Colloquium Meeting"
+            }
+            icon={isAttending ? "checkmark-circle-outline" : "person-add-outline"}
+            variant={isAttending ? "secondary" : "primary"}
+            loading={rsvpLoadingId === ev._id}
+            onPress={() => toggleRsvp(ev._id)}
+          />
+        ) : null}
+
+        <Card style={{ gap: 8 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <Text style={{ fontSize: 11, fontWeight: "700", color: colors.textMuted, letterSpacing: 0.6 }}>
+              REGISTERED ATTENDEES ({attendees.length})
+            </Text>
+            {attendees.length > 0 ? (
+              <TouchableOpacity onPress={() => setShowAttendees((prev) => !prev)}>
+                <Text style={{ fontSize: 12, fontWeight: "700", color: colors.maroon }}>
+                  {showAttendees ? "Hide List" : "View List"}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          {attendees.length === 0 ? (
+            <Text style={{ fontSize: 12.5, color: colors.textMuted }}>
+              No faculty or student attendees yet. Tap "Attend Colloquium Meeting" to join!
+            </Text>
+          ) : showAttendees ? (
+            <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+              {attendees.map((att) => (
+                <View
+                  key={att.user?._id || att._id}
+                  style={[
+                    styles.chip,
+                    { backgroundColor: colors.surfaceMuted, borderColor: colors.borderStrong },
+                  ]}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text }}>
+                    {att.user?.name || "Participant"} ·{" "}
+                    {att.user?.role === "faculty"
+                      ? "Faculty"
+                      : att.user?.program || att.user?.role}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={{ fontSize: 12.5, color: colors.textMuted }}>
+              {attendees.length} confirmed faculty &amp; student{" "}
+              {attendees.length === 1 ? "attendee" : "attendees"}.
+            </Text>
+          )}
         </Card>
 
         {ev.meetingLink ? (
@@ -490,6 +602,10 @@ export function ColloquiumScreen() {
               (item) => String(item.reviewer) === currentUserId
             );
             const feedbackOpen = Boolean(expandedFeedbackIds[entry._id]);
+            const qaList = Array.isArray(entry.audienceComments)
+              ? entry.audienceComments
+              : [];
+            const qaOpen = Boolean(expandedQaIds[entry._id]);
 
             return (
               <Card
@@ -575,6 +691,81 @@ export function ColloquiumScreen() {
                       : null}
                   </View>
                 ) : null}
+
+                <View style={{ gap: 6 }}>
+                  <TouchableOpacity
+                    onPress={() =>
+                      setExpandedQaIds((prev) => ({
+                        ...prev,
+                        [entry._id]: !prev[entry._id],
+                      }))
+                    }
+                  >
+                    <Text style={{ fontSize: 12.5, fontWeight: "700", color: colors.maroon }}>
+                      {qaOpen
+                        ? "Hide Session Q&A"
+                        : `Session Q&A / Questions (${qaList.length})`}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {qaOpen ? (
+                    <View style={{ gap: 8 }}>
+                      {qaList.length === 0 ? (
+                        <Text style={{ fontSize: 12, color: colors.textMuted }}>
+                          No questions or comments yet. Ask the presenter below!
+                        </Text>
+                      ) : (
+                        qaList.map((q) => (
+                          <View
+                            key={q._id}
+                            style={{
+                              padding: 9,
+                              borderRadius: 8,
+                              backgroundColor: colors.surfaceMuted,
+                              borderWidth: 1,
+                              borderColor: colors.border,
+                              gap: 2,
+                            }}
+                          >
+                            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6 }}>
+                              <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text }}>
+                                {q.authorName} ({q.authorRole}
+                                {q.authorProgram ? ` · ${q.authorProgram}` : ""})
+                              </Text>
+                              <Text style={{ fontSize: 11, color: colors.textMuted }}>
+                                {formatDate(q.createdAt)}
+                              </Text>
+                            </View>
+                            <Text style={{ fontSize: 12.5, color: colors.text }}>
+                              {q.message}
+                            </Text>
+                          </View>
+                        ))
+                      )}
+
+                      <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+                        <View style={{ flex: 1 }}>
+                          <InputField
+                            value={commentDrafts[entry._id] || ""}
+                            onChangeText={(txt) =>
+                              setCommentDrafts((prev) => ({
+                                ...prev,
+                                [entry._id]: txt,
+                              }))
+                            }
+                            placeholder="Ask a question or comment..."
+                          />
+                        </View>
+                        <Button
+                          title="Post"
+                          small
+                          loading={postingCommentId === entry._id}
+                          onPress={() => postComment(ev._id, entry._id)}
+                        />
+                      </View>
+                    </View>
+                  ) : null}
+                </View>
 
                 <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", paddingTop: 2 }}>
                   {entry.paper?.filePath &&
@@ -680,6 +871,10 @@ export function ColloquiumScreen() {
                 const { month, day } = getColloquiumDateParts(ev.eventDate);
                 const entryCount = (ev.entries || []).length;
                 const panelCount = (ev.reviewers || []).length;
+                const attendeeCount = (ev.attendees || []).filter((a) => a && a.user).length;
+                const isGoing = (ev.attendees || []).some(
+                  (a) => String(a?.user?._id || a?.user) === currentUserId
+                );
 
                 return (
                   <Card key={ev._id} style={{ padding: 0, overflow: "hidden", gap: 0 }}>
@@ -718,6 +913,7 @@ export function ColloquiumScreen() {
                                   : "maroon"
                               }
                             />
+                            {isGoing ? <Badge label="ATTENDING" variant="success" /> : null}
                             {ev.academicYear ? (
                               <Text style={{ fontSize: 11, fontWeight: "600", color: "#CFE3F2" }}>
                                 AY {ev.academicYear}
@@ -774,9 +970,10 @@ export function ColloquiumScreen() {
                           borderColor: colors.border,
                         }}
                       >
-                        <Text style={{ fontSize: 12, fontWeight: "700", color: colors.maroon }}>
+                        <Text style={{ fontSize: 12, fontWeight: "700", color: colors.maroon, flex: 1 }}>
                           {entryCount} {entryCount === 1 ? "Presentation" : "Presentations"} ·{" "}
-                          {panelCount} {panelCount === 1 ? "Panelist" : "Panelists"}
+                          {panelCount} {panelCount === 1 ? "Panelist" : "Panelists"} ·{" "}
+                          {attendeeCount} Attending
                         </Text>
 
                         <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>

@@ -20,6 +20,8 @@ const notificationSchema = new mongoose.Schema(
         "paper_approved",
         "paper_declined",
         "colloquium_assigned",
+        "colloquium_update",
+        "colloquium_question",
       ],
       required: true,
     },

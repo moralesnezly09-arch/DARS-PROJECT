@@ -59,6 +59,11 @@ function Colloquium() {
   const [search, setSearch] = useState("");
   const [selectedEventId, setSelectedEventId] = useState("");
   const [expandedFeedbackIds, setExpandedFeedbackIds] = useState({});
+  const [expandedQaIds, setExpandedQaIds] = useState({});
+  const [commentDrafts, setCommentDrafts] = useState({});
+  const [postingCommentId, setPostingCommentId] = useState("");
+  const [rsvpLoadingId, setRsvpLoadingId] = useState("");
+  const [showAttendees, setShowAttendees] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -353,6 +358,59 @@ function Colloquium() {
     return avgScore !== null && avgScore > best ? avgScore : best;
   }, -1);
 
+  const activeAttendees = Array.isArray(activeEvent?.attendees)
+    ? activeEvent.attendees.filter((a) => a && a.user)
+    : [];
+  const isAttendingActive = activeAttendees.some(
+    (a) => String(a.user?._id || a.user) === currentUserId
+  );
+
+  const handleToggleRsvp = async (eventId) => {
+    try {
+      setRsvpLoadingId(eventId);
+      setError("");
+      setFeedback("");
+      const res = await api.post(`/colloquium/${eventId}/rsvp`);
+      if (res.data?.event) {
+        setEvents((prev) =>
+          prev.map((ev) => (ev._id === eventId ? res.data.event : ev))
+        );
+      }
+      setFeedback(res.data?.message || "Attendance updated.");
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Unable to update attendance RSVP."
+      );
+    } finally {
+      setRsvpLoadingId("");
+    }
+  };
+
+  const handlePostComment = async (eventId, entryId) => {
+    const draft = String(commentDrafts[entryId] || "").trim();
+    if (!draft) return;
+    try {
+      setPostingCommentId(entryId);
+      setError("");
+      const res = await api.post(
+        `/colloquium/${eventId}/entries/${entryId}/comments`,
+        { message: draft }
+      );
+      if (res.data?.event) {
+        setEvents((prev) =>
+          prev.map((ev) => (ev._id === eventId ? res.data.event : ev))
+        );
+      }
+      setCommentDrafts((prev) => ({ ...prev, [entryId]: "" }));
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Unable to post Q&A comment."
+      );
+    } finally {
+      setPostingCommentId("");
+    }
+  };
+
   return (
     <div className="page-stack">
       <div className="page-header">
@@ -449,6 +507,10 @@ function Colloquium() {
                 const selected = activeEvent?._id === ev._id;
                 const entryCount = (ev.entries || []).length;
                 const panelCount = (ev.reviewers || []).length;
+                const attendeeCount = (ev.attendees || []).filter((a) => a && a.user).length;
+                const isGoing = (ev.attendees || []).some(
+                  (a) => String(a?.user?._id || a?.user) === currentUserId
+                );
 
                 return (
                   <button
@@ -467,6 +529,9 @@ function Colloquium() {
                         <span className={`badge ${getStatusBadgeClass(ev.status)}`}>
                           {getStatusLabel(ev.status)}
                         </span>
+                        {isGoing && (
+                          <span className="badge badge-success">Attending</span>
+                        )}
                         <span className="colloquium-ay-tag">
                           {getModalityLabel(ev.modality)}
                         </span>
@@ -481,7 +546,8 @@ function Colloquium() {
                       </p>
                       <p className="colloquium-event-item-counts">
                         {entryCount} {entryCount === 1 ? "Presentation" : "Presentations"} ·{" "}
-                        {panelCount} {panelCount === 1 ? "Panelist" : "Panelists"}
+                        {panelCount} {panelCount === 1 ? "Panelist" : "Panelists"} ·{" "}
+                        {attendeeCount} Attending
                       </p>
                     </div>
                   </button>
@@ -546,27 +612,45 @@ function Colloquium() {
                   )}
                 </div>
 
-                {isAdmin && (
-                  <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+                <div style={{ display: "flex", gap: 8, flexShrink: 0, alignItems: "center", flexWrap: "wrap" }}>
+                  {(activeEvent.status !== "completed" || isAttendingActive) && (
                     <button
                       type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => openEditModal(activeEvent)}
+                      className={`btn btn-sm ${
+                        isAttendingActive ? "btn-secondary" : "btn-primary"
+                      }`}
+                      disabled={rsvpLoadingId === activeEvent._id}
+                      onClick={() => handleToggleRsvp(activeEvent._id)}
                     >
-                      <EditIcon size={15} />
-                      <span>Edit</span>
+                      {rsvpLoadingId === activeEvent._id
+                        ? "Saving..."
+                        : isAttendingActive
+                        ? "Attending ✓ (Cancel)"
+                        : "Attend Meeting"}
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger-outline btn-sm"
-                      style={{ background: "rgba(255,255,255,0.92)" }}
-                      onClick={() => handleDeleteEvent(activeEvent)}
-                      aria-label={`Delete ${activeEvent.title}`}
-                    >
-                      <TrashIcon size={15} />
-                    </button>
-                  </div>
-                )}
+                  )}
+                  {isAdmin && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => openEditModal(activeEvent)}
+                      >
+                        <EditIcon size={15} />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger-outline btn-sm"
+                        style={{ background: "rgba(255,255,255,0.92)" }}
+                        onClick={() => handleDeleteEvent(activeEvent)}
+                        aria-label={`Delete ${activeEvent.title}`}
+                      >
+                        <TrashIcon size={15} />
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
 
               <div className="colloquium-logistics-strip">
@@ -607,12 +691,74 @@ function Colloquium() {
                     {(activeEvent.reviewers || []).length}{" "}
                     {(activeEvent.reviewers || []).length === 1
                       ? "Faculty Panelist"
-                      : "Faculty Panelists"}
+                      : "Faculty Panelists"}{" "}
+                    · {activeAttendees.length} Attending
                   </small>
                 </div>
               </div>
 
               <div className="colloquium-program-body">
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 10,
+                    flexWrap: "wrap",
+                    padding: "10px 14px",
+                    borderRadius: 10,
+                    border: "1px solid var(--border)",
+                    background: "var(--surface-muted, rgba(0, 0, 0, 0.02))",
+                  }}
+                >
+                  <div>
+                    <span className="colloquium-section-label">
+                      Registered Attendees ({activeAttendees.length})
+                    </span>
+                    <p className="field-hint" style={{ margin: "2px 0 0" }}>
+                      {activeAttendees.length === 0
+                        ? "Be the first faculty or student to RSVP for this session."
+                        : `${activeAttendees.length} faculty & student ${
+                            activeAttendees.length === 1 ? "participant" : "participants"
+                          } confirmed`}
+                    </p>
+                  </div>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {activeAttendees.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setShowAttendees((prev) => !prev)}
+                      >
+                        {showAttendees ? "Hide Attendees" : "View Attendees"}
+                      </button>
+                    )}
+                    {(activeEvent.status !== "completed" || isAttendingActive) && (
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${
+                          isAttendingActive ? "btn-secondary" : "btn-primary"
+                        }`}
+                        disabled={rsvpLoadingId === activeEvent._id}
+                        onClick={() => handleToggleRsvp(activeEvent._id)}
+                      >
+                        {isAttendingActive ? "Attending ✓" : "Attend Meeting"}
+                      </button>
+                    )}
+                  </div>
+                  {showAttendees && activeAttendees.length > 0 && (
+                    <div style={{ width: "100%", display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 6 }}>
+                      {activeAttendees.map((att) => (
+                        <span key={att.user?._id || att._id} className="colloquium-panelist-chip">
+                          <strong>{att.user?.name || "Participant"}</strong>
+                          <small>
+                            · {att.user?.role === "faculty" ? "Faculty" : att.user?.program || att.user?.role}
+                          </small>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 {activeEvent.guidelines && (
                   <div className="colloquium-guidelines-box">
                     <span className="colloquium-section-label">
@@ -679,6 +825,10 @@ function Colloquium() {
                           ? getAssetUrl(entry.paper.filePath)
                           : "";
                         const feedbackOpen = Boolean(expandedFeedbackIds[entry._id]);
+                        const qaList = Array.isArray(entry.audienceComments)
+                          ? entry.audienceComments
+                          : [];
+                        const qaOpen = Boolean(expandedQaIds[entry._id]);
 
                         return (
                           <article
@@ -789,6 +939,84 @@ function Colloquium() {
                                   )}
                                 </div>
                               )}
+
+                              <div style={{ marginTop: 8 }}>
+                                <button
+                                  type="button"
+                                  className="btn-link"
+                                  onClick={() =>
+                                    setExpandedQaIds((prev) => ({
+                                      ...prev,
+                                      [entry._id]: !prev[entry._id],
+                                    }))
+                                  }
+                                >
+                                  {qaOpen
+                                    ? "Hide Session Q&A"
+                                    : `Session Q&A / Comments (${qaList.length})`}
+                                </button>
+
+                                {qaOpen && (
+                                  <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }}>
+                                    {qaList.length === 0 ? (
+                                      <span className="field-hint">
+                                        No questions or audience comments yet. Ask the first question below!
+                                      </span>
+                                    ) : (
+                                      <div className="colloquium-evals-list">
+                                        {qaList.map((q) => (
+                                          <div key={q._id} className="colloquium-eval-row">
+                                            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                                              <strong>
+                                                {q.authorName}{" "}
+                                                <span className="field-hint" style={{ fontWeight: 500 }}>
+                                                  ({q.authorRole}
+                                                  {q.authorProgram ? ` · ${q.authorProgram}` : ""})
+                                                </span>
+                                              </strong>
+                                              <span className="field-hint">
+                                                {formatColloquiumDate(q.createdAt)}
+                                              </span>
+                                            </div>
+                                            <p style={{ margin: "4px 0 0", fontSize: "0.88rem" }}>
+                                              {q.message}
+                                            </p>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+
+                                    <div style={{ display: "flex", gap: 8 }}>
+                                      <input
+                                        type="text"
+                                        className="input"
+                                        placeholder="Ask a question or leave feedback for the presenter..."
+                                        value={commentDrafts[entry._id] || ""}
+                                        onChange={(e) =>
+                                          setCommentDrafts((prev) => ({
+                                            ...prev,
+                                            [entry._id]: e.target.value,
+                                          }))
+                                        }
+                                        maxLength={500}
+                                      />
+                                      <button
+                                        type="button"
+                                        className="btn btn-primary btn-sm"
+                                        disabled={
+                                          postingCommentId === entry._id ||
+                                          !String(commentDrafts[entry._id] || "").trim()
+                                        }
+                                        onClick={() =>
+                                          handlePostComment(activeEvent._id, entry._id)
+                                        }
+                                      >
+                                        {postingCommentId === entry._id ? "Posting..." : "Post"}
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
                             </div>
 
                             <div className="colloquium-row-actions">

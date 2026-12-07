@@ -13,6 +13,15 @@ const { recordAudit } = require("../utils/auditLogger");
 
 const router = express.Router();
 
+const populateColloquium = (query) =>
+  query
+    .populate("reviewers", "name email academicRank contactNumber")
+    .populate("attendees.user", "name email role program academicRank profilePicture")
+    .populate(
+      "entries.paper",
+      "title author year course semester status filePath approvalSheetPath uploadedBy"
+    );
+
 /* =========================================
    LIST COLLOQUIUM / RESEARCH CONGRESS EVENTS
    GET /api/colloquium
@@ -20,13 +29,9 @@ const router = express.Router();
 
 router.get("/", protect, async (req, res) => {
   try {
-    const events = await Colloquium.find()
-      .populate("reviewers", "name email academicRank contactNumber")
-      .populate(
-        "entries.paper",
-        "title author year course semester status filePath approvalSheetPath"
-      )
-      .sort({ eventDate: -1 });
+    const events = await populateColloquium(Colloquium.find()).sort({
+      eventDate: -1,
+    });
 
     return res.json(events);
   } catch (error) {
@@ -124,12 +129,7 @@ router.post("/", protect, adminOnly, async (req, res) => {
       }
     }
 
-    const populated = await Colloquium.findById(event._id)
-      .populate("reviewers", "name email academicRank contactNumber")
-      .populate(
-        "entries.paper",
-        "title author year course semester status filePath approvalSheetPath"
-      );
+    const populated = await populateColloquium(Colloquium.findById(event._id));
 
     await recordAudit({
       req,
@@ -184,6 +184,11 @@ router.put("/:id", protect, adminOnly, async (req, res) => {
       entries,
     } = req.body;
 
+    const prevStatus = event.status;
+    const prevVenue = event.venue;
+    const prevLink = event.meetingLink;
+    const prevDate = event.eventDate ? event.eventDate.toISOString() : "";
+
     if (title !== undefined) event.title = String(title).trim();
     if (theme !== undefined) event.theme = String(theme).trim();
     if (academicYear !== undefined)
@@ -225,11 +230,43 @@ router.put("/:id", protect, adminOnly, async (req, res) => {
             presenterName: String(e.presenterName || "").trim(),
             scheduleSlot: String(e.scheduleSlot || "").trim(),
             evaluations: prev ? prev.evaluations : [],
+            audienceComments: prev ? prev.audienceComments : [],
           };
         });
     }
 
     await event.save();
+
+    const wentLive = prevStatus !== "ongoing" && event.status === "ongoing";
+    const logisticsChanged =
+      prevVenue !== event.venue ||
+      prevLink !== event.meetingLink ||
+      prevDate !== (event.eventDate ? event.eventDate.toISOString() : "");
+
+    if ((wentLive || logisticsChanged) && (event.attendees || []).length > 0) {
+      const recipientIds = event.attendees
+        .map((a) => String(a.user))
+        .filter((uid) => uid && uid !== String(req.user.id));
+      if (recipientIds.length > 0) {
+        try {
+          await Notification.insertMany(
+            recipientIds.map((uid) => ({
+              recipient: uid,
+              type: "colloquium_update",
+              title: wentLive
+                ? "Colloquium Session Started"
+                : "Colloquium Schedule Updated",
+              message: wentLive
+                ? `"${event.title}" is now ongoing! Join via the Colloquium page.`
+                : `"${event.title}" venue, schedule, or meeting link was updated.`,
+              link: "/colloquium",
+            }))
+          );
+        } catch (notifErr) {
+          console.error("Attendee notification failed:", notifErr.message);
+        }
+      }
+    }
 
     await recordAudit({
       req,
@@ -242,12 +279,7 @@ router.put("/:id", protect, adminOnly, async (req, res) => {
       details: `Updated colloquium event (status: ${event.status}, ${event.entries?.length || 0} entries).`,
     });
 
-    const populated = await Colloquium.findById(event._id)
-      .populate("reviewers", "name email academicRank contactNumber")
-      .populate(
-        "entries.paper",
-        "title author year course semester status filePath approvalSheetPath"
-      );
+    const populated = await populateColloquium(Colloquium.findById(event._id));
 
     return res.json({
       message: "Colloquium event updated.",
@@ -256,6 +288,148 @@ router.put("/:id", protect, adminOnly, async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       message: "Unable to update colloquium event.",
+      error: error.message,
+    });
+  }
+});
+
+/* =========================================
+   TOGGLE / RSVP ATTENDANCE FOR COLLOQUIUM
+   POST /api/colloquium/:id/rsvp
+========================================= */
+
+router.post("/:id/rsvp", protect, async (req, res) => {
+  try {
+    const event = await Colloquium.findById(req.params.id);
+    if (!event) {
+      return res.status(404).json({ message: "Colloquium event not found." });
+    }
+
+    const userId = String(req.user.id);
+    const existingIdx = (event.attendees || []).findIndex(
+      (a) => String(a.user) === userId
+    );
+    const alreadyAttending = existingIdx >= 0;
+
+    if (event.status === "completed" && !alreadyAttending) {
+      return res.status(400).json({
+        message: "This colloquium session has already ended.",
+      });
+    }
+
+    const desired =
+      typeof req.body?.attending === "boolean"
+        ? req.body.attending
+        : !alreadyAttending;
+
+    if (desired && !alreadyAttending) {
+      event.attendees.push({ user: req.user.id, joinedAt: new Date() });
+    } else if (!desired && alreadyAttending) {
+      event.attendees.splice(existingIdx, 1);
+    }
+
+    await event.save();
+    const populated = await populateColloquium(Colloquium.findById(event._id));
+
+    await recordAudit({
+      req,
+      action: desired ? "COLLOQUIUM_RSVP_JOINED" : "COLLOQUIUM_RSVP_CANCELLED",
+      category: "colloquium",
+      severity: "info",
+      targetType: "Colloquium",
+      targetId: event._id,
+      targetLabel: event.title,
+      details: desired
+        ? "Registered attendance for colloquium meeting."
+        : "Cancelled attendance RSVP for colloquium meeting.",
+    });
+
+    return res.json({
+      attending: desired,
+      attendeesCount: (populated?.attendees || []).length,
+      message: desired
+        ? "You are now registered to attend this colloquium."
+        : "Your attendance RSVP has been cancelled.",
+      event: populated,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Unable to update attendance.",
+      error: error.message,
+    });
+  }
+});
+
+/* =========================================
+   POST AUDIENCE Q&A / COMMENT ON ENTRY
+   POST /api/colloquium/:id/entries/:entryId/comments
+========================================= */
+
+router.post("/:id/entries/:entryId/comments", protect, async (req, res) => {
+  try {
+    const text = String(req.body?.message || "").trim();
+    if (!text) {
+      return res.status(400).json({ message: "Please enter a question or comment." });
+    }
+    if (text.length > 500) {
+      return res.status(400).json({
+        message: "Comment must be 500 characters or fewer.",
+      });
+    }
+
+    const event = await Colloquium.findById(req.params.id).populate(
+      "entries.paper",
+      "title uploadedBy"
+    );
+    if (!event) {
+      return res.status(404).json({ message: "Colloquium event not found." });
+    }
+
+    const entry = event.entries.id(req.params.entryId);
+    if (!entry) {
+      return res.status(404).json({ message: "Presentation entry not found." });
+    }
+
+    const actor = await User.findById(req.user.id).select("name role program");
+    entry.audienceComments.push({
+      author: req.user.id,
+      authorName: actor?.name || "CICS Member",
+      authorRole: actor?.role || req.user.role || "student",
+      authorProgram: actor?.program || "",
+      message: text,
+      createdAt: new Date(),
+    });
+
+    await event.save();
+
+    const authorId = entry.paper?.uploadedBy
+      ? String(entry.paper.uploadedBy)
+      : "";
+    if (authorId && authorId !== String(req.user.id)) {
+      try {
+        await Notification.create({
+          recipient: authorId,
+          type: "colloquium_question",
+          paper: entry.paper?._id || null,
+          title: "New Colloquium Q&A Comment",
+          message: `${actor?.name || "A participant"} commented on "${
+            entry.paper?.title || "your presentation"
+          }" in ${event.title}.`,
+          link: "/colloquium",
+        });
+      } catch (notifErr) {
+        console.error("Comment notification failed:", notifErr.message);
+      }
+    }
+
+    const populated = await populateColloquium(Colloquium.findById(event._id));
+    return res.status(201).json({
+      message: "Question / comment posted.",
+      event: populated,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Unable to post comment.",
       error: error.message,
     });
   }
@@ -335,12 +509,7 @@ router.post(
 
       await event.save();
 
-      const populated = await Colloquium.findById(event._id)
-        .populate("reviewers", "name email academicRank contactNumber")
-        .populate(
-          "entries.paper",
-          "title author year course semester status filePath approvalSheetPath"
-        );
+      const populated = await populateColloquium(Colloquium.findById(event._id));
 
       return res.json({
         message: "Evaluation saved.",
