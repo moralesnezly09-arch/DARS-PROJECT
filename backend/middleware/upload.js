@@ -7,21 +7,10 @@ const AVATARS_DIR = path.join(UPLOADS_DIR, "avatars");
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 fs.mkdirSync(AVATARS_DIR, { recursive: true });
 
-const paperStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-    cb(null, UPLOADS_DIR);
-  },
-  filename: (req, file, cb) => {
-    const safeName = file.originalname.replace(/[^\w.\-()\s]/g, "_");
-    cb(null, `${Date.now()}-${safeName}`);
-  },
-});
-
 const paperUpload = multer({
-  storage: paperStorage,
+  storage: multer.memoryStorage(),
   limits: {
-    fileSize: 20 * 1024 * 1024,
+    fileSize: 12 * 1024 * 1024,
   },
   fileFilter: (req, file, cb) => {
     if (file.fieldname === "approvalSheet") {

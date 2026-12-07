@@ -1,4 +1,7 @@
 const express = require("express");
+const mongoose = require("mongoose");
+const path = require("path");
+const fs = require("fs");
 
 const Paper = require("../models/Paper");
 const User = require("../models/User");
@@ -25,8 +28,24 @@ const {
 
 const router = express.Router();
 
+const stripBinaryFields = (paperDoc) => {
+  if (!paperDoc) return paperDoc;
+  const obj =
+    typeof paperDoc.toObject === "function"
+      ? paperDoc.toObject()
+      : { ...paperDoc };
+  delete obj.fileData;
+  delete obj.approvalSheetData;
+  return obj;
+};
+
+const toSafeDownloadName = (name, fallback) =>
+  String(name || fallback)
+    .replace(/[\r\n"\\]/g, "_")
+    .trim() || fallback;
+
 const attachBookmarkFlag = (paperDoc, bookmarkIdSet) => {
-  const paper = paperDoc.toObject();
+  const paper = stripBinaryFields(paperDoc);
   paper.isBookmarked = bookmarkIdSet.has(paper._id.toString());
   return paper;
 };
@@ -165,7 +184,10 @@ router.post("/submit", protect, uploadPaperFields, async (req, res) => {
       });
     }
 
+    const paperId = new mongoose.Types.ObjectId();
+
     const newPaper = await Paper.create({
+      _id: paperId,
       title: title.trim(),
       author: author.trim(),
       year: Number(year),
@@ -180,10 +202,24 @@ router.post("/submit", protect, uploadPaperFields, async (req, res) => {
             .map((k) => k.trim())
             .filter(Boolean)
         : [],
-      filePath: `/uploads/${paperFile.filename}`,
+      filePath: `/api/papers/${paperId}/file`,
       approvalSheetPath: approvalSheetFile
-        ? `/uploads/${approvalSheetFile.filename}`
+        ? `/api/papers/${paperId}/approval-sheet`
         : "",
+      fileData: {
+        data: paperFile.buffer,
+        contentType: paperFile.mimetype || "application/pdf",
+        fileName: paperFile.originalname || "research-paper.pdf",
+      },
+      ...(approvalSheetFile
+        ? {
+            approvalSheetData: {
+              data: approvalSheetFile.buffer,
+              contentType: approvalSheetFile.mimetype || "application/pdf",
+              fileName: approvalSheetFile.originalname || "approval-sheet.pdf",
+            },
+          }
+        : {}),
       submissionType: stage,
       uploadedBy: req.user.id,
       status: "pending",
@@ -218,7 +254,7 @@ router.post("/submit", protect, uploadPaperFields, async (req, res) => {
     return res.status(201).json({
       message:
         "Research paper submitted for administrator or faculty reviewer approval.",
-      paper: newPaper,
+      paper: stripBinaryFields(newPaper),
     });
   } catch (error) {
     console.error("Student submission error:", error.message);
@@ -483,7 +519,10 @@ router.post("/", protect, adminOnly, uploadPaperFields, async (req, res) => {
       });
     }
 
+    const paperId = new mongoose.Types.ObjectId();
+
     const newPaper = await Paper.create({
+      _id: paperId,
       title,
       author,
       year,
@@ -498,10 +537,24 @@ router.post("/", protect, adminOnly, uploadPaperFields, async (req, res) => {
             .map((keyword) => keyword.trim())
             .filter(Boolean)
         : [],
-      filePath: `/uploads/${paperFile.filename}`,
+      filePath: `/api/papers/${paperId}/file`,
       approvalSheetPath: approvalSheetFile
-        ? `/uploads/${approvalSheetFile.filename}`
+        ? `/api/papers/${paperId}/approval-sheet`
         : "",
+      fileData: {
+        data: paperFile.buffer,
+        contentType: paperFile.mimetype || "application/pdf",
+        fileName: paperFile.originalname || "research-paper.pdf",
+      },
+      ...(approvalSheetFile
+        ? {
+            approvalSheetData: {
+              data: approvalSheetFile.buffer,
+              contentType: approvalSheetFile.mimetype || "application/pdf",
+              fileName: approvalSheetFile.originalname || "approval-sheet.pdf",
+            },
+          }
+        : {}),
       submissionType: submissionType === "proposal" ? "proposal" : "final",
       uploadedBy: req.user.id,
       reviewedBy: req.user.id,
@@ -532,7 +585,7 @@ router.post("/", protect, adminOnly, uploadPaperFields, async (req, res) => {
 
     return res.status(201).json({
       message: "Paper added to the archive.",
-      paper: newPaper,
+      paper: stripBinaryFields(newPaper),
     });
   } catch (error) {
     console.error("Paper upload error:", error.message);
@@ -725,6 +778,111 @@ router.get("/admin/all", protect, adminOnly, async (req, res) => {
 });
 
 /* =========================================
+   SERVE RESEARCH PDF / APPROVAL SHEET FROM MONGODB (OR DISK FALLBACK)
+   GET /api/papers/:id/file
+   GET /api/papers/:id/approval-sheet
+========================================= */
+
+router.get("/:id/file", async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).end();
+    }
+
+    const paper = await Paper.findById(req.params.id).select(
+      "+fileData.data +fileData.contentType +fileData.fileName filePath title"
+    );
+    if (!paper) {
+      return res.status(404).end();
+    }
+
+    if (paper.fileData?.data && paper.fileData.data.length > 0) {
+      const fileName = toSafeDownloadName(
+        paper.fileData.fileName,
+        `${paper.title || "research-paper"}.pdf`
+      );
+      res.setHeader(
+        "Content-Type",
+        paper.fileData.contentType || "application/pdf"
+      );
+      res.setHeader("Content-Disposition", `inline; filename="${fileName}"`);
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return res.send(paper.fileData.data);
+    }
+
+    if (paper.filePath && paper.filePath.startsWith("/uploads/")) {
+      const diskPath = path.join(
+        __dirname,
+        "..",
+        paper.filePath.replace(/^\//, "")
+      );
+      if (fs.existsSync(diskPath)) {
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", "inline");
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        return res.sendFile(diskPath);
+      }
+    }
+
+    return res.status(404).json({ message: "PDF file not found." });
+  } catch (error) {
+    return res.status(500).end();
+  }
+});
+
+router.get("/:id/approval-sheet", async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).end();
+    }
+
+    const paper = await Paper.findById(req.params.id).select(
+      "+approvalSheetData.data +approvalSheetData.contentType +approvalSheetData.fileName approvalSheetPath"
+    );
+    if (!paper) {
+      return res.status(404).end();
+    }
+
+    if (
+      paper.approvalSheetData?.data &&
+      paper.approvalSheetData.data.length > 0
+    ) {
+      const fileName = toSafeDownloadName(
+        paper.approvalSheetData.fileName,
+        "approval-sheet.pdf"
+      );
+      res.setHeader(
+        "Content-Type",
+        paper.approvalSheetData.contentType || "application/pdf"
+      );
+      res.setHeader("Content-Disposition", `inline; filename="${fileName}"`);
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return res.send(paper.approvalSheetData.data);
+    }
+
+    if (
+      paper.approvalSheetPath &&
+      paper.approvalSheetPath.startsWith("/uploads/")
+    ) {
+      const diskPath = path.join(
+        __dirname,
+        "..",
+        paper.approvalSheetPath.replace(/^\//, "")
+      );
+      if (fs.existsSync(diskPath)) {
+        res.setHeader("Content-Disposition", "inline");
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        return res.sendFile(diskPath);
+      }
+    }
+
+    return res.status(404).json({ message: "Approval sheet not found." });
+  } catch (error) {
+    return res.status(500).end();
+  }
+});
+
+/* =========================================
    GET SINGLE PAPER DETAILS + AI RELATED STUDIES
 ========================================= */
 
@@ -897,19 +1055,29 @@ router.put("/:id", protect, uploadPaperFields, async (req, res) => {
 
     if (paperFile) {
       unlinkPublicUpload(paper.filePath);
-      paper.filePath = `/uploads/${paperFile.filename}`;
+      paper.filePath = `/api/papers/${paper._id}/file`;
+      paper.fileData = {
+        data: paperFile.buffer,
+        contentType: paperFile.mimetype || "application/pdf",
+        fileName: paperFile.originalname || "research-paper.pdf",
+      };
     }
 
     if (approvalSheetFile) {
       unlinkPublicUpload(paper.approvalSheetPath);
-      paper.approvalSheetPath = `/uploads/${approvalSheetFile.filename}`;
+      paper.approvalSheetPath = `/api/papers/${paper._id}/approval-sheet`;
+      paper.approvalSheetData = {
+        data: approvalSheetFile.buffer,
+        contentType: approvalSheetFile.mimetype || "application/pdf",
+        fileName: approvalSheetFile.originalname || "approval-sheet.pdf",
+      };
     }
 
     await paper.save();
 
     return res.json({
       message: "Paper updated.",
-      paper,
+      paper: stripBinaryFields(paper),
     });
   } catch (error) {
     console.error("Paper update error:", error.message);

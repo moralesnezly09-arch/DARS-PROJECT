@@ -63,6 +63,18 @@ const paperSchema = new mongoose.Schema(
       default: "",
     },
 
+    fileData: {
+      data: { type: Buffer, select: false },
+      contentType: { type: String, default: "application/pdf", select: false },
+      fileName: { type: String, default: "", select: false },
+    },
+
+    approvalSheetData: {
+      data: { type: Buffer, select: false },
+      contentType: { type: String, default: "", select: false },
+      fileName: { type: String, default: "", select: false },
+    },
+
     submissionType: {
       type: String,
       enum: ["proposal", "final"],

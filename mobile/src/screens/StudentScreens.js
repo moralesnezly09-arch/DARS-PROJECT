@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Image,
   ImageBackground,
-  Linking,
   Platform,
   RefreshControl,
   ScrollView,
@@ -12,9 +11,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import * as WebBrowser from "expo-web-browser";
 import { Ionicons } from "@expo/vector-icons";
 import api, { getAssetUrl } from "../api";
+import { openExternalAsset } from "../utils/mobileHelpers";
 import { CICS_PROGRAMS } from "../theme";
 import { useApp } from "../context/AuthContext";
 import {
@@ -741,14 +740,8 @@ export function PaperDetailScreen({ paperId, onBack, onOpenPaper }) {
     }
   };
 
-  const openPdf = async () => {
-    const url = getAssetUrl(paper?.filePath);
-    if (!url) return;
-    try {
-      await WebBrowser.openBrowserAsync(url);
-    } catch {
-      Linking.openURL(url);
-    }
+  const openPdf = () => {
+    openExternalAsset(paper?.filePath);
   };
 
   if (loading) {

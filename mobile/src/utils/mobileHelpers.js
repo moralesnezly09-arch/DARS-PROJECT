@@ -36,7 +36,11 @@ export function openExternalAsset(assetPathOrUrl) {
     ? assetPathOrUrl
     : getAssetUrl(assetPathOrUrl);
   if (!url) return;
-  WebBrowser.openBrowserAsync(url).catch(() => Linking.openURL(url));
+  if (Platform.OS !== "web") {
+    Linking.openURL(url).catch(() => WebBrowser.openBrowserAsync(url));
+  } else {
+    WebBrowser.openBrowserAsync(url).catch(() => Linking.openURL(url));
+  }
 }
 
 export function getColloquiumDateParts(date) {

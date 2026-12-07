@@ -4,7 +4,6 @@ import {
   Image,
   ImageBackground,
   KeyboardAvoidingView,
-  Linking,
   Modal,
   Platform,
   RefreshControl,
@@ -16,9 +15,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as DocumentPicker from "expo-document-picker";
-import * as WebBrowser from "expo-web-browser";
 import { Ionicons } from "@expo/vector-icons";
 import api, { getAssetUrl } from "../api";
+import { openExternalAsset } from "../utils/mobileHelpers";
 import { CICS_PROGRAMS } from "../theme";
 import { useApp } from "../context/AuthContext";
 import {
@@ -592,11 +591,7 @@ export function AdminPapersScreen() {
                       title="PDF"
                       variant="secondary"
                       small
-                      onPress={() =>
-                        WebBrowser.openBrowserAsync(pdfUrl).catch(() =>
-                          Linking.openURL(pdfUrl)
-                        )
-                      }
+                      onPress={() => openExternalAsset(pdfUrl)}
                     />
                   ) : null}
                   <Button title="Edit" variant="secondary" small onPress={() => openEdit(paper)} />
