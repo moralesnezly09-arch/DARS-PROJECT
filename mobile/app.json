@@ -21,9 +21,9 @@
     },
     "android": {
       "package": "com.zppsu.darscics",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
-        "backgroundColor": "#223342",
+        "backgroundColor": "#15273A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
