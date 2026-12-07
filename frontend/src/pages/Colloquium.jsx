@@ -575,44 +575,38 @@ function Colloquium() {
               style={{ padding: 0, overflow: "hidden" }}
             >
               <div className="colloquium-banner">
-                <div className="colloquium-date-box" aria-hidden="true">
-                  <span>{getDateParts(activeEvent.eventDate).month}</span>
-                  <strong>{getDateParts(activeEvent.eventDate).day}</strong>
-                </div>
-
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      marginBottom: 8,
-                    }}
-                  >
-                    <span className={`badge ${getStatusBadgeClass(activeEvent.status)}`}>
-                      {getStatusLabel(activeEvent.status)}
-                    </span>
-                    <span className="colloquium-meta-pill">
-                      {getModalityLabel(activeEvent.modality)}
-                    </span>
-                    {activeEvent.academicYear && (
-                      <span className="colloquium-meta-pill">
-                        AY {activeEvent.academicYear} · {activeEvent.semester}
-                      </span>
-                    )}
+                <div className="colloquium-banner-main">
+                  <div className="colloquium-date-box" aria-hidden="true">
+                    <span>{getDateParts(activeEvent.eventDate).month}</span>
+                    <strong>{getDateParts(activeEvent.eventDate).day}</strong>
                   </div>
 
-                  <h3 className="colloquium-title">{activeEvent.title}</h3>
-                  {activeEvent.theme && (
-                    <p className="colloquium-theme">&ldquo;{activeEvent.theme}&rdquo;</p>
-                  )}
-                  {activeEvent.description && (
-                    <p className="colloquium-desc">{activeEvent.description}</p>
-                  )}
+                  <div className="colloquium-banner-text">
+                    <div className="colloquium-banner-badges">
+                      <span className={`badge ${getStatusBadgeClass(activeEvent.status)}`}>
+                        {getStatusLabel(activeEvent.status)}
+                      </span>
+                      <span className="colloquium-meta-pill">
+                        {getModalityLabel(activeEvent.modality)}
+                      </span>
+                      {activeEvent.academicYear && (
+                        <span className="colloquium-meta-pill">
+                          AY {activeEvent.academicYear} · {activeEvent.semester}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="colloquium-title">{activeEvent.title}</h3>
+                    {activeEvent.theme && (
+                      <p className="colloquium-theme">&ldquo;{activeEvent.theme}&rdquo;</p>
+                    )}
+                    {activeEvent.description && (
+                      <p className="colloquium-desc">{activeEvent.description}</p>
+                    )}
+                  </div>
                 </div>
 
-                <div style={{ display: "flex", gap: 8, flexShrink: 0, alignItems: "center", flexWrap: "wrap" }}>
+                <div className="colloquium-banner-actions">
                   {(activeEvent.status !== "completed" || isAttendingActive) && (
                     <button
                       type="button"
