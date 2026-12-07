@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import UserAvatar from "../components/UserAvatar";
+import { ChartIcon, PapersIcon, StudentsIcon } from "../components/Icons";
 
 function formatDate(date) {
   if (!date) return "—";
@@ -101,29 +102,44 @@ function AdminHome() {
       ) : (
         <>
           <section className="stat-grid stat-grid-3">
-            <article className="stat-card">
-              <span className="stat-card-label">Total Papers</span>
+            <Link to="/admin/papers" className="stat-card stat-card-link">
+              <div className="stat-card-top">
+                <span className="stat-card-label">Total Papers</span>
+                <span className="stat-card-icon" aria-hidden="true">
+                  <PapersIcon size={17} />
+                </span>
+              </div>
               <strong className="stat-card-value">
                 {totalPapers.toLocaleString()}
               </strong>
               <span className="stat-card-note">Approved BSIT & BSIS studies</span>
-            </article>
+            </Link>
 
-            <article className="stat-card">
-              <span className="stat-card-label">Total Students</span>
+            <Link to="/admin/students" className="stat-card stat-card-link">
+              <div className="stat-card-top">
+                <span className="stat-card-label">Total Students</span>
+                <span className="stat-card-icon" aria-hidden="true">
+                  <StudentsIcon size={17} />
+                </span>
+              </div>
               <strong className="stat-card-value">
                 {totalStudents.toLocaleString()}
               </strong>
               <span className="stat-card-note">Registered CICS student accounts</span>
-            </article>
+            </Link>
 
-            <article className="stat-card">
-              <span className="stat-card-label">New Students This Month</span>
+            <Link to="/admin/analytics" className="stat-card stat-card-link">
+              <div className="stat-card-top">
+                <span className="stat-card-label">New Students This Month</span>
+                <span className="stat-card-icon" aria-hidden="true">
+                  <ChartIcon size={17} />
+                </span>
+              </div>
               <strong className="stat-card-value">
                 {newStudentsThisMonth.toLocaleString()}
               </strong>
               <span className="stat-card-note">Current month registrations</span>
-            </article>
+            </Link>
           </section>
 
           <section className="analytics-two-col">
