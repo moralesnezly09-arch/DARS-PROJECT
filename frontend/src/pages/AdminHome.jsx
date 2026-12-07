@@ -340,50 +340,6 @@ function AdminHome() {
             )}
           </section>
 
-          <section className="quick-actions-row">
-            <Link to="/admin/papers" className="quick-action-card">
-              <span className="quick-action-icon">
-                <PapersIcon size={19} />
-              </span>
-              <div>
-                <strong>Manage Papers</strong>
-                <span>Upload, edit &amp; archive</span>
-              </div>
-            </Link>
-
-            <Link to="/faculty/reviews" className="quick-action-card">
-              <span className="quick-action-icon">
-                <PapersIcon size={19} />
-              </span>
-              <div>
-                <strong>Review Queue</strong>
-                <span>
-                  {Number(data?.pendingPapersCount || 0)} pending studies
-                </span>
-              </div>
-            </Link>
-
-            <Link to="/admin/colloquium" className="quick-action-card">
-              <span className="quick-action-icon">
-                <ChartIcon size={19} />
-              </span>
-              <div>
-                <strong>Colloquium</strong>
-                <span>Events &amp; schedule</span>
-              </div>
-            </Link>
-
-            <Link to="/admin/audit-logs" className="quick-action-card">
-              <span className="quick-action-icon">
-                <ShieldIcon size={19} />
-              </span>
-              <div>
-                <strong>Audit Trail</strong>
-                <span>Security activity log</span>
-              </div>
-            </Link>
-          </section>
-
           <section className="analytics-two-col">
             <div className="panel">
               <div className="panel-header">
