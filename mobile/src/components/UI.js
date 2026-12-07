@@ -540,8 +540,70 @@ export function EmptyBox({
   );
 }
 
-export function PaperListItem({ paper, onOpen, onToggleBookmark }) {
+export function PaperCardSkeleton({ count = 3 }) {
   const { colors } = useApp();
+  return (
+    <View style={{ gap: 12 }}>
+      {Array.from({ length: count }).map((_, idx) => (
+        <Card key={idx} style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              <View style={{ width: 52, height: 20, borderRadius: 999, backgroundColor: colors.border }} />
+              <View style={{ width: 44, height: 20, borderRadius: 999, backgroundColor: colors.border }} />
+            </View>
+            <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: colors.border }} />
+          </View>
+          <View style={{ width: "88%", height: 18, borderRadius: 6, backgroundColor: colors.border }} />
+          <View style={{ width: "58%", height: 13, borderRadius: 6, backgroundColor: colors.surfaceMuted }} />
+          <View style={{ width: "100%", height: 32, borderRadius: 8, backgroundColor: colors.surfaceMuted }} />
+        </Card>
+      ))}
+    </View>
+  );
+}
+
+export function ToastBanner({ message, type = "info", onHide }) {
+  const { colors } = useApp();
+  if (!message) return null;
+  const bg =
+    type === "success"
+      ? "#1D5C3C"
+      : type === "error"
+      ? "#9F222E"
+      : colors.maroonDark;
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={onHide}
+      style={{
+        backgroundColor: bg,
+        borderRadius: 10,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 10,
+      }}
+    >
+      <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700", flex: 1 }}>
+        {message}
+      </Text>
+      <Ionicons name="close" size={16} color="rgba(255,255,255,0.85)" />
+    </TouchableOpacity>
+  );
+}
+
+export function PaperListItem({
+  paper,
+  onOpen,
+  onToggleBookmark,
+  onPressKeyword,
+  compact = false,
+}) {
+  const { colors } = useApp();
+  const isBsis = String(paper.course || "").toUpperCase() === "BSIS";
   const keywords = Array.isArray(paper.keywords)
     ? paper.keywords.filter(Boolean).slice(0, 3)
     : [];
@@ -549,9 +611,9 @@ export function PaperListItem({ paper, onOpen, onToggleBookmark }) {
   return (
     <Card
       style={{
-        gap: 9,
+        gap: compact ? 6 : 9,
         borderLeftWidth: 4,
-        borderLeftColor: colors.maroon,
+        borderLeftColor: isBsis ? colors.gold : colors.maroon,
       }}
     >
       <View style={styles.rowBetween}>
@@ -602,7 +664,7 @@ export function PaperListItem({ paper, onOpen, onToggleBookmark }) {
         {paper.adviser ? ` · Adviser: ${paper.adviser}` : ""}
       </Text>
 
-      {paper.abstract ? (
+      {!compact && paper.abstract ? (
         <View
           style={[
             styles.abstractSnippetBox,
@@ -618,21 +680,36 @@ export function PaperListItem({ paper, onOpen, onToggleBookmark }) {
         </View>
       ) : null}
 
-      {keywords.length > 0 ? (
+      {!compact && keywords.length > 0 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
-          {keywords.map((kw, idx) => (
-            <View
-              key={`${kw}-${idx}`}
-              style={[
-                styles.kwPill,
-                { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
-              ]}
-            >
-              <Text style={{ fontSize: 11, fontWeight: "600", color: colors.textMuted }}>
-                {kw}
-              </Text>
-            </View>
-          ))}
+          {keywords.map((kw, idx) =>
+            onPressKeyword ? (
+              <TouchableOpacity
+                key={`${kw}-${idx}`}
+                onPress={() => onPressKeyword(kw)}
+                style={[
+                  styles.kwPill,
+                  { backgroundColor: colors.surfaceMuted, borderColor: colors.borderStrong },
+                ]}
+              >
+                <Text style={{ fontSize: 11, fontWeight: "600", color: colors.maroon }}>
+                  {kw}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <View
+                key={`${kw}-${idx}`}
+                style={[
+                  styles.kwPill,
+                  { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+                ]}
+              >
+                <Text style={{ fontSize: 11, fontWeight: "600", color: colors.textMuted }}>
+                  {kw}
+                </Text>
+              </View>
+            )
+          )}
         </View>
       ) : null}
 

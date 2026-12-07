@@ -357,8 +357,8 @@ function AuthenticatedApp() {
           <ImageBackground
             source={SIDEBAR_BG}
             resizeMode="cover"
-            style={[styles.headerBg, { paddingTop: insets.top }]}
-            imageStyle={{ borderBottomLeftRadius: 18, borderBottomRightRadius: 18 }}
+            style={[styles.headerBg, { paddingTop: insets.top + 6 }]}
+            imageStyle={{ borderBottomLeftRadius: 20, borderBottomRightRadius: 20 }}
           >
             <View style={styles.header}>
               <TouchableOpacity
@@ -366,20 +366,16 @@ function AuthenticatedApp() {
                 style={styles.headerBtn}
                 accessibilityLabel="Open navigation menu"
               >
-                <Ionicons name="menu-outline" size={21} color="#FFFFFF" />
+                <Ionicons name="menu-outline" size={22} color="#FFFFFF" />
               </TouchableOpacity>
 
               <View style={styles.headerBrandLogoWrap}>
                 <Image source={ZPPSU_LOGO} style={styles.headerBrandLogo} />
               </View>
 
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.headerUnit} numberOfLines={1}>
-                  {isAdmin
-                    ? "CICS · ADMIN"
-                    : isFaculty
-                    ? "CICS · FACULTY"
-                    : "DARS · CICS ARCHIVE"}
+                  DARS · CICS ARCHIVE
                 </Text>
                 <Text style={styles.headerTitle} numberOfLines={1}>
                   {getScreenTitle(route)}
@@ -400,7 +396,7 @@ function AuthenticatedApp() {
                 >
                   <Ionicons
                     name={unreadCount > 0 ? "notifications" : "notifications-outline"}
-                    size={19}
+                    size={20}
                     color="#FFFFFF"
                   />
                   {unreadCount > 0 ? (
@@ -432,7 +428,7 @@ function AuthenticatedApp() {
                   <UserAvatar
                     name={user?.name}
                     profilePicture={user?.profilePicture}
-                    size={33}
+                    size={35}
                   />
                 </TouchableOpacity>
               </View>
@@ -673,8 +669,8 @@ const styles = StyleSheet.create({
   },
   headerBg: {
     backgroundColor: "#16293C",
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 18,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
     overflow: "hidden",
     ...Platform.select({
       ios: {
@@ -692,19 +688,20 @@ const styles = StyleSheet.create({
     }),
   },
   header: {
-    height: 64,
+    minHeight: 80,
     paddingHorizontal: 14,
+    paddingVertical: 14,
     backgroundColor: "rgba(21, 39, 58, 0.88)",
     borderBottomWidth: 2,
-    borderBottomColor: "rgba(142, 174, 193, 0.38)",
+    borderBottomColor: "rgba(200, 150, 46, 0.48)",
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 11,
   },
   headerBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.24)",
     backgroundColor: "rgba(255, 255, 255, 0.14)",
@@ -713,9 +710,9 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   headerBrandLogoWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
+    width: 38,
+    height: 38,
+    borderRadius: 10,
     borderWidth: 1.5,
     borderColor: "#8EAEC1",
     backgroundColor: "#FFFFFF",
@@ -731,21 +728,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerUnit: {
-    fontSize: 9.5,
+    fontSize: 11.5,
     fontWeight: "700",
     letterSpacing: 0.9,
-    color: "#B4D1E6",
+    color: "#D5E6F5",
   },
   headerTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "700",
     color: "#FFFFFF",
     fontFamily: Platform.select({ ios: "Georgia", android: "serif", default: "Georgia" }),
   },
   headerAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",

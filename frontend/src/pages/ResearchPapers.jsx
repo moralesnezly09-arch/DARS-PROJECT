@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import { CICS_PROGRAMS } from "../constants/academic";
+import { useToast } from "../context/ToastContext";
 import PaperCard from "../components/PaperCard";
+import PaperSkeletons from "../components/PaperSkeletons";
 import Pagination from "../components/Pagination";
 import { SearchIcon } from "../components/Icons";
 
@@ -11,6 +13,8 @@ const DEFAULT_SEMESTERS = ["1st Semester", "2nd Semester", "Summer"];
 
 function ResearchPapers() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { showToast } = useToast();
+  const [viewMode, setViewMode] = useState("grid");
 
   const initialSearch = searchParams.get("search") || "";
   const initialCourse = searchParams.get("course") || "";
@@ -154,9 +158,14 @@ function ResearchPapers() {
             : paper
         )
       );
+      showToast(
+        response.data.isBookmarked ? "Saved to Bookmarks" : "Removed from Bookmarks",
+        response.data.isBookmarked ? "success" : "info"
+      );
     } catch (err) {
-      window.alert(
-        err.response?.data?.message || "Could not update bookmark."
+      showToast(
+        err.response?.data?.message || "Could not update bookmark.",
+        "error"
       );
     }
   };
@@ -182,9 +191,27 @@ function ResearchPapers() {
           </p>
         </div>
         {!loading && (
-          <span className="badge badge-maroon">
-            {papers.length} {papers.length === 1 ? "paper" : "papers"}
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div className="view-toggle-group" role="group" aria-label="View layout">
+              <button
+                type="button"
+                className={`view-toggle-btn ${viewMode === "grid" ? "is-active" : ""}`}
+                onClick={() => setViewMode("grid")}
+              >
+                Grid
+              </button>
+              <button
+                type="button"
+                className={`view-toggle-btn ${viewMode === "list" ? "is-active" : ""}`}
+                onClick={() => setViewMode("list")}
+              >
+                List
+              </button>
+            </div>
+            <span className="badge badge-maroon">
+              {papers.length} {papers.length === 1 ? "paper" : "papers"}
+            </span>
+          </div>
         )}
       </div>
 
@@ -342,9 +369,7 @@ function ResearchPapers() {
       )}
 
       {loading ? (
-        <div className="panel">
-          <p className="field-hint">Loading research papers...</p>
-        </div>
+        <PaperSkeletons count={4} listView={viewMode === "list"} />
       ) : paginatedPapers.length === 0 ? (
         <div className="empty-box">
           <h3>No matching research papers</h3>
@@ -363,7 +388,7 @@ function ResearchPapers() {
         </div>
       ) : (
         <>
-          <div className="paper-grid">
+          <div className={viewMode === "list" ? "paper-list-view" : "paper-grid"}>
             {paginatedPapers.map((paper) => (
               <PaperCard
                 key={paper._id}

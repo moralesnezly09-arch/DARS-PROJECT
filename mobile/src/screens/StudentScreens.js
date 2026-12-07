@@ -25,8 +25,10 @@ import {
   InputField,
   PageScroll,
   PaginationBar,
+  PaperCardSkeleton,
   PaperListItem,
   SectionHeader,
+  ToastBanner,
   usePagination,
 } from "../components/UI";
 
@@ -42,6 +44,10 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
   const { user, colors } = useApp();
   const [search, setSearch] = useState("");
   const [recentPapers, setRecentPapers] = useState([]);
+  const [totalPapersCount, setTotalPapersCount] = useState(0);
+  const [nextColloquium, setNextColloquium] = useState(null);
+  const [programTab, setProgramTab] = useState("ALL");
+  const [toast, setToast] = useState(null);
   const [recommendedPapers, setRecommendedPapers] = useState([]);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [searchHistory, setSearchHistory] = useState([]);
@@ -49,11 +55,16 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  const showToastMsg = (message, type = "info") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 2600);
+  };
+
   const loadData = async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
     try {
-      const [papersRes, viewedRes, historyRes, bookmarksRes, recRes] =
+      const [papersRes, viewedRes, historyRes, bookmarksRes, recRes, colRes] =
         await Promise.allSettled([
           api.get("/papers", { params: { sort: "newest" } }),
           api.get("/papers/recently-viewed"),
@@ -64,10 +75,13 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
                 params: { course: user.program, sort: "newest" },
               })
             : Promise.resolve({ data: [] }),
+          api.get("/colloquium"),
         ]);
 
       if (papersRes.status === "fulfilled") {
-        setRecentPapers((papersRes.value.data || []).slice(0, 4));
+        const list = papersRes.value.data || [];
+        setTotalPapersCount(list.length);
+        setRecentPapers(list);
       }
       if (viewedRes.status === "fulfilled") {
         setRecentlyViewed((viewedRes.value.data || []).slice(0, 4));
@@ -80,6 +94,14 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
       }
       if (recRes.status === "fulfilled") {
         setRecommendedPapers((recRes.value.data || []).slice(0, 3));
+      }
+      if (colRes.status === "fulfilled") {
+        const cList = Array.isArray(colRes.value.data) ? colRes.value.data : [];
+        const active =
+          cList.find((c) => c.status === "ongoing") ||
+          cList.find((c) => c.status === "upcoming") ||
+          null;
+        setNextColloquium(active);
       }
     } finally {
       setLoading(false);
@@ -102,10 +124,22 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
       setRecentPapers(updater);
       setRecommendedPapers(updater);
       setBookmarkCount((c) => Math.max(0, c + (nextFlag ? 1 : -1)));
+      showToastMsg(
+        nextFlag ? "Saved to Bookmarks" : "Removed from Bookmarks",
+        nextFlag ? "success" : "info"
+      );
     } catch {
-      // ignore
+      showToastMsg("Could not update bookmark.", "error");
     }
   };
+
+  const visibleRecentPapers = (
+    programTab === "ALL"
+      ? recentPapers
+      : recentPapers.filter(
+          (p) => String(p.course || "").toUpperCase() === programTab
+        )
+  ).slice(0, 4);
 
   const clearHistory = async () => {
     try {
@@ -152,6 +186,41 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
           <Text style={styles.heroSubtitle}>
             Discover approved BSIT and BSIS thesis and capstone studies, or submit your research.
           </Text>
+
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            <TouchableOpacity
+              onPress={() => onGoToPapers({})}
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 999,
+                backgroundColor: "rgba(255,255,255,0.14)",
+                borderWidth: 1,
+                borderColor: "rgba(255,255,255,0.25)",
+              }}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: "700", color: "#FFFFFF" }}>
+                {totalPapersCount} Approved Studies
+              </Text>
+            </TouchableOpacity>
+            {nextColloquium ? (
+              <TouchableOpacity
+                onPress={() => onOpenRoute("colloquium")}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 999,
+                  backgroundColor: "rgba(200, 150, 46, 0.28)",
+                  borderWidth: 1,
+                  borderColor: "rgba(224, 179, 84, 0.7)",
+                }}
+              >
+                <Text style={{ fontSize: 11.5, fontWeight: "700", color: "#FEF3C7" }}>
+                  Colloquium · {new Date(nextColloquium.eventDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
 
           <View style={styles.heroSearchRow}>
             <View style={styles.heroInputWrap}>
@@ -316,6 +385,12 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
         </Card>
       ) : null}
 
+      <ToastBanner
+        message={toast?.message}
+        type={toast?.type}
+        onHide={() => setToast(null)}
+      />
+
       {/* Recently Uploaded */}
       <SectionHeader
         eyebrow="Latest Additions"
@@ -324,22 +399,50 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
         onAction={() => onGoToPapers({})}
       />
 
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {["ALL", "BSIT", "BSIS"].map((tab) => {
+          const active = programTab === tab;
+          return (
+            <TouchableOpacity
+              key={tab}
+              onPress={() => setProgramTab(tab)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: active ? colors.maroon : colors.surface,
+                  borderColor: active ? colors.maroon : colors.borderStrong,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: "700",
+                  color: active ? "#FFFFFF" : colors.text,
+                }}
+              >
+                {tab === "ALL" ? "All Programs" : tab}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
       {loading ? (
-        <Card>
-          <Text style={{ color: colors.textMuted }}>Loading research archive...</Text>
-        </Card>
-      ) : recentPapers.length === 0 ? (
+        <PaperCardSkeleton count={3} />
+      ) : visibleRecentPapers.length === 0 ? (
         <EmptyBox
           title="No research papers yet"
-          description="Approved BSIT and BSIS studies will appear here."
+          description={`Approved ${programTab === "ALL" ? "BSIT and BSIS" : programTab} studies will appear here.`}
         />
       ) : (
-        recentPapers.map((paper) => (
+        visibleRecentPapers.map((paper) => (
           <PaperListItem
             key={paper._id}
             paper={paper}
             onOpen={onOpenPaper}
             onToggleBookmark={toggleBookmark}
+            onPressKeyword={(kw) => onGoToPapers({ search: kw })}
           />
         ))
       )}
@@ -383,6 +486,8 @@ export function ResearchPapersScreen({ initialFilters = {}, onOpenPaper }) {
   const [semester, setSemester] = useState("");
   const [sort, setSort] = useState("newest");
   const [showFilters, setShowFilters] = useState(false);
+  const [compactView, setCompactView] = useState(false);
+  const [toast, setToast] = useState(null);
   const [papers, setPapers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -424,15 +529,22 @@ export function ResearchPapersScreen({ initialFilters = {}, onOpenPaper }) {
   const toggleBookmark = async (paperId) => {
     try {
       const res = await api.post(`/bookmarks/${paperId}`);
+      const nextFlag = Boolean(res.data.isBookmarked);
       setPapers((prev) =>
         prev.map((p) =>
           p._id === paperId
-            ? { ...p, isBookmarked: Boolean(res.data.isBookmarked) }
+            ? { ...p, isBookmarked: nextFlag }
             : p
         )
       );
+      setToast({
+        message: nextFlag ? "Saved to Bookmarks" : "Removed from Bookmarks",
+        type: nextFlag ? "success" : "info",
+      });
+      setTimeout(() => setToast(null), 2400);
     } catch {
-      // ignore
+      setToast({ message: "Could not update bookmark.", type: "error" });
+      setTimeout(() => setToast(null), 2400);
     }
   };
 
@@ -658,22 +770,46 @@ export function ResearchPapersScreen({ initialFilters = {}, onOpenPaper }) {
         ) : null}
       </Card>
 
+      <ToastBanner
+        message={toast?.message}
+        type={toast?.type}
+        onHide={() => setToast(null)}
+      />
+
       <AlertBox type="error" message={error} />
 
       <View style={styles.rowBetween}>
         <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: "600" }}>
           {loading ? "Searching archive..." : `${papers.length} paper(s) found`}
         </Text>
-        {search || course || year || semester || sort !== "newest" ? (
-          <TouchableOpacity onPress={clearAll}>
-            <Text style={{ color: colors.maroon, fontWeight: "700", fontSize: 12 }}>
-              Reset filters
+        <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+          <TouchableOpacity
+            onPress={() => setCompactView((prev) => !prev)}
+            style={[
+              styles.filterPill,
+              {
+                backgroundColor: compactView ? colors.maroonSoft : colors.surface,
+                borderColor: compactView ? colors.maroon : colors.borderStrong,
+              },
+            ]}
+          >
+            <Text style={{ color: colors.maroon, fontWeight: "700", fontSize: 11.5 }}>
+              {compactView ? "Compact ✓" : "Compact"}
             </Text>
           </TouchableOpacity>
-        ) : null}
+          {search || course || year || semester || sort !== "newest" ? (
+            <TouchableOpacity onPress={clearAll}>
+              <Text style={{ color: colors.maroon, fontWeight: "700", fontSize: 12 }}>
+                Reset
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
 
-      {!loading && papers.length === 0 ? (
+      {loading ? (
+        <PaperCardSkeleton count={4} />
+      ) : papers.length === 0 ? (
         <EmptyBox
           title="No matching papers"
           description="Try another keyword or clear your filters."
@@ -686,8 +822,13 @@ export function ResearchPapersScreen({ initialFilters = {}, onOpenPaper }) {
             <PaperListItem
               key={paper._id}
               paper={paper}
+              compact={compactView}
               onOpen={onOpenPaper}
               onToggleBookmark={toggleBookmark}
+              onPressKeyword={(kw) => {
+                setSearch(kw);
+                fetchPapers({ search: kw, course, year, semester, sort });
+              }}
             />
           ))}
 

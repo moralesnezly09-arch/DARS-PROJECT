@@ -5,8 +5,8 @@ export const LIGHT_COLORS = {
   maroon: "#38699E",
   maroonDark: "#1F3142",
   maroonSoft: "rgba(56, 105, 158, 0.10)",
-  gold: "#8EAEC1",
-  goldSoft: "#E9F0F6",
+  gold: "#C8962E",
+  goldSoft: "#FCF4E0",
   bg: "#F4F7FA",
   surface: "#FFFFFF",
   surfaceMuted: "#F8FAFC",
@@ -18,16 +18,16 @@ export const LIGHT_COLORS = {
   successBg: "#EAF5EF",
   danger: "#B42B38",
   dangerBg: "#FCEEF0",
-  warning: "#1F3142",
-  warningBg: "#E7EFF7",
+  warning: "#855E0D",
+  warningBg: "#FCF4E0",
 };
 
 export const DARK_COLORS = {
   maroon: "#5E96D0",
   maroonDark: "#14202B",
   maroonSoft: "rgba(94, 150, 208, 0.18)",
-  gold: "#9BBBD0",
-  goldSoft: "rgba(94, 150, 208, 0.18)",
+  gold: "#E0B354",
+  goldSoft: "rgba(224, 179, 84, 0.18)",
   bg: "#0F161D",
   surface: "#17222D",
   surfaceMuted: "#1E2C3A",
@@ -39,8 +39,8 @@ export const DARK_COLORS = {
   successBg: "rgba(34, 102, 68, 0.24)",
   danger: "#EB727E",
   dangerBg: "rgba(180, 43, 56, 0.24)",
-  warning: "#BED6EA",
-  warningBg: "rgba(94, 150, 208, 0.22)",
+  warning: "#F2CC78",
+  warningBg: "rgba(224, 179, 84, 0.20)",
 };
 
 export const CICS_PROGRAMS = [
