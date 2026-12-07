@@ -16,6 +16,7 @@ const {
   isCicsProgram,
   normalizeProgram,
 } = require("../constants/academic");
+const { recordAudit } = require("../utils/auditLogger");
 
 const router = express.Router();
 
@@ -327,6 +328,18 @@ router.put("/change-password", protect, async (req, res) => {
     user.password = await bcrypt.hash(newPassword, 12);
     await user.save();
 
+    await recordAudit({
+      req,
+      actor: user,
+      action: "PASSWORD_CHANGED",
+      category: "security",
+      severity: "warning",
+      targetType: "User",
+      targetId: user._id,
+      targetLabel: user.email,
+      details: `${user.name} (${user.role}) changed their account password.`,
+    });
+
     return res.json({
       message: "Password updated successfully.",
     });
@@ -414,6 +427,17 @@ router.post("/faculty", protect, adminOnly, async (req, res) => {
       isAuthorizedReviewer: Boolean(isAuthorizedReviewer),
     });
 
+    await recordAudit({
+      req,
+      action: "FACULTY_CREATED",
+      category: "user",
+      severity: "info",
+      targetType: "User",
+      targetId: faculty._id,
+      targetLabel: `${faculty.name} (${faculty.email})`,
+      details: `Created faculty account (${faculty.academicRank}, reviewer authorized: ${faculty.isAuthorizedReviewer}).`,
+    });
+
     return res.status(201).json({
       message: "Faculty account created.",
       faculty: {
@@ -453,6 +477,21 @@ router.patch("/faculty/:id/authorize", protect, adminOnly, async (req, res) => {
         : !faculty.isAuthorizedReviewer;
 
     await faculty.save();
+
+    await recordAudit({
+      req,
+      action: faculty.isAuthorizedReviewer
+        ? "REVIEWER_AUTHORIZED"
+        : "REVIEWER_REVOKED",
+      category: "user",
+      severity: "warning",
+      targetType: "User",
+      targetId: faculty._id,
+      targetLabel: `${faculty.name} (${faculty.email})`,
+      details: faculty.isAuthorizedReviewer
+        ? "Granted faculty paper review permissions."
+        : "Revoked faculty paper review permissions.",
+    });
 
     return res.json({
       message: faculty.isAuthorizedReviewer
@@ -495,6 +534,7 @@ router.patch("/:id/role", protect, adminOnly, async (req, res) => {
       });
     }
 
+    const previousRole = user.role;
     user.role = nextRole;
 
     if (nextRole === "faculty") {
@@ -521,6 +561,17 @@ router.patch("/:id/role", protect, adminOnly, async (req, res) => {
     }
 
     await user.save();
+
+    await recordAudit({
+      req,
+      action: "USER_ROLE_CHANGED",
+      category: "user",
+      severity: nextRole === "admin" ? "critical" : "warning",
+      targetType: "User",
+      targetId: user._id,
+      targetLabel: `${user.name} (${user.email})`,
+      details: `Changed user role from ${previousRole} to ${nextRole}.`,
+    });
 
     return res.json({
       message: `${user.name} is now registered as ${
@@ -561,6 +612,17 @@ router.delete("/faculty/:id", protect, adminOnly, async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ message: "Faculty account not found." });
     }
+
+    await recordAudit({
+      req,
+      action: "FACULTY_DELETED",
+      category: "user",
+      severity: "critical",
+      targetType: "User",
+      targetId: deleted._id,
+      targetLabel: `${deleted.name} (${deleted.email})`,
+      details: `Removed faculty account (${deleted.academicRank || "Faculty"}).`,
+    });
 
     return res.json({ message: "Faculty account removed." });
   } catch (error) {

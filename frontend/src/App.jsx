@@ -36,6 +36,7 @@ import AdminHome from "./pages/AdminHome";
 import AdminDashboard from "./pages/AdminDashboard";
 import Students from "./pages/Students";
 import Analytics from "./pages/Analytics";
+import AuditLogs from "./pages/AuditLogs";
 
 import NotFound from "./pages/NotFound";
 
@@ -268,6 +269,14 @@ function AppContent() {
         element={
           <ProtectedRoute adminOnly={true}>
             <Analytics />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/audit-logs"
+        element={
+          <ProtectedRoute adminOnly={true}>
+            <AuditLogs />
           </ProtectedRoute>
         }
       />

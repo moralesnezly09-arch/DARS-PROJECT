@@ -172,6 +172,8 @@ export function AdminDashboardScreen({ onNavigate }) {
               { key: "faculty-reviews", title: "Review Queue", sub: "Approve studies", icon: "shield-checkmark-outline", bg: colors.goldSoft, fg: colors.warning },
               { key: "colloquium", title: "Colloquium", sub: "Research congress", icon: "ribbon-outline", bg: colors.goldSoft, fg: colors.warning },
               { key: "admin-faculty", title: "Faculty & Reviewers", sub: "Manage accounts", icon: "people-circle-outline", bg: colors.maroonSoft, fg: colors.maroon },
+              { key: "admin-analytics", title: "Analytics", sub: "Archive insights", icon: "bar-chart-outline", bg: colors.maroonSoft, fg: colors.maroon },
+              { key: "admin-audit", title: "Audit Trail", sub: "Security activity log", icon: "lock-closed-outline", bg: colors.goldSoft, fg: colors.warning },
             ].map((item) => (
               <TouchableOpacity
                 key={item.key}
@@ -1253,6 +1255,249 @@ export function AdminAnalyticsScreen() {
           ))
         )}
       </Card>
+    </PageScroll>
+  );
+}
+
+export function AdminAuditLogsScreen() {
+  const { colors } = useApp();
+  const [logs, setLogs] = useState([]);
+  const [summary, setSummary] = useState({
+    totalLogs: 0,
+    criticalCount: 0,
+    securityCount: 0,
+    last24hCount: 0,
+  });
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: 12,
+    totalPages: 1,
+  });
+  const [category, setCategory] = useState("");
+  const [severity, setSeverity] = useState("");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadLogs = async (
+    nextPage = 1,
+    isRefresh = false,
+    filters = { category, severity, search }
+  ) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    try {
+      const res = await api.get("/audit-logs", {
+        params: {
+          page: nextPage,
+          limit: 12,
+          category: filters.category || undefined,
+          severity: filters.severity || undefined,
+          search: filters.search?.trim() || undefined,
+        },
+      });
+      setLogs(Array.isArray(res.data?.logs) ? res.data.logs : []);
+      if (res.data?.summary) setSummary(res.data.summary);
+      if (res.data?.pagination) setPagination(res.data.pagination);
+    } catch {
+      setLogs([]);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    loadLogs(1, false, { category: "", severity: "", search: "" });
+  }, []);
+
+  const formatTs = (val) => {
+    if (!val) return "—";
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleString([], {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  };
+
+  const formatAction = (val) =>
+    String(val || "EVENT")
+      .replace(/_/g, " ")
+      .toLowerCase()
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+
+  return (
+    <PageScroll
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => loadLogs(pagination.page, true)}
+        />
+      }
+    >
+      <View style={styles.statGrid}>
+        <StatTile label="TOTAL EVENTS" value={summary.totalLogs} icon="shield-checkmark-outline" />
+        <StatTile label="CRITICAL" value={summary.criticalCount} icon="warning-outline" />
+        <StatTile label="SECURITY" value={summary.securityCount} icon="lock-closed-outline" />
+        <StatTile label="LAST 24 HOURS" value={summary.last24hCount} icon="time-outline" />
+      </View>
+
+      <Card style={{ gap: 10, padding: 12 }}>
+        <InputField
+          label="Search Audit Log"
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Actor, paper title, action, or IP..."
+        />
+
+        <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+          {[
+            { id: "", label: "All" },
+            { id: "paper", label: "Papers" },
+            { id: "user", label: "Users" },
+            { id: "security", label: "Security" },
+            { id: "settings", label: "Settings" },
+            { id: "colloquium", label: "Colloquium" },
+          ].map((cat) => (
+            <TouchableOpacity
+              key={cat.id || "ALL_CAT"}
+              onPress={() => {
+                setCategory(cat.id);
+                loadLogs(1, false, { category: cat.id, severity, search });
+              }}
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor:
+                    category === cat.id ? colors.maroon : colors.surfaceMuted,
+                  borderColor:
+                    category === cat.id ? colors.maroon : colors.borderStrong,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  color: category === cat.id ? "#FFF" : colors.text,
+                  fontSize: 12,
+                  fontWeight: "600",
+                }}
+              >
+                {cat.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+          {[
+            { id: "", label: "All Severities" },
+            { id: "critical", label: "Critical" },
+            { id: "warning", label: "Warning" },
+            { id: "info", label: "Info" },
+          ].map((sev) => (
+            <TouchableOpacity
+              key={sev.id || "ALL_SEV"}
+              onPress={() => {
+                setSeverity(sev.id);
+                loadLogs(1, false, { category, severity: sev.id, search });
+              }}
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor:
+                    severity === sev.id ? colors.gold : colors.surfaceMuted,
+                  borderColor:
+                    severity === sev.id ? colors.gold : colors.borderStrong,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  color: severity === sev.id ? "#13202B" : colors.text,
+                  fontSize: 12,
+                  fontWeight: "600",
+                }}
+              >
+                {sev.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Button
+          title="Search Log"
+          small
+          variant="secondary"
+          onPress={() => loadLogs(1, false, { category, severity, search })}
+        />
+      </Card>
+
+      {loading ? (
+        <Card>
+          <Text style={{ color: colors.textMuted }}>Loading audit trail...</Text>
+        </Card>
+      ) : logs.length === 0 ? (
+        <EmptyBox
+          title="No audit events found"
+          description="Try clearing filters or perform an action to verify logging."
+        />
+      ) : (
+        <View style={{ gap: 10 }}>
+          {logs.map((log) => (
+            <Card key={log._id} style={{ gap: 6 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                <Badge
+                  label={String(log.severity || "info").toUpperCase()}
+                  variant={
+                    log.severity === "critical"
+                      ? "danger"
+                      : log.severity === "warning"
+                      ? "gold"
+                      : "neutral"
+                  }
+                />
+                <Text style={{ fontSize: 11.5, color: colors.textMuted }}>
+                  {formatTs(log.createdAt)}
+                </Text>
+              </View>
+
+              <Text style={{ fontWeight: "700", fontSize: 14.5, color: colors.text }}>
+                {formatAction(log.action)}
+              </Text>
+              <Text style={{ fontSize: 12.5, color: colors.textMuted }}>
+                By {log.actorName} ({log.actorRole}) · {log.category}
+              </Text>
+              {log.targetLabel ? (
+                <Text style={{ fontSize: 13, fontWeight: "600", color: colors.maroon }}>
+                  {log.targetLabel}
+                </Text>
+              ) : null}
+              {log.details ? (
+                <Text style={{ fontSize: 12.5, color: colors.text, lineHeight: 18 }}>
+                  {log.details}
+                </Text>
+              ) : null}
+              {log.ipAddress ? (
+                <Text style={{ fontSize: 11, color: colors.textMuted }}>
+                  IP: {log.ipAddress}
+                </Text>
+              ) : null}
+            </Card>
+          ))}
+
+          <PaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.total}
+            pageSize={pagination.limit}
+            onPageChange={(nextPage) => loadLogs(nextPage)}
+          />
+        </View>
+      )}
     </PageScroll>
   );
 }

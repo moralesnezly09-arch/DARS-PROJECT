@@ -25,6 +25,7 @@ const {
   findRelatedStudies,
   detectDuplicatePaper,
 } = require("../services/similarityService");
+const { recordAudit } = require("../utils/auditLogger");
 
 const router = express.Router();
 
@@ -251,6 +252,17 @@ router.post("/submit", protect, uploadPaperFields, async (req, res) => {
       console.error("Submission notification error:", notifErr.message);
     }
 
+    await recordAudit({
+      req,
+      action: "PAPER_SUBMITTED",
+      category: "paper",
+      severity: "info",
+      targetType: "Paper",
+      targetId: newPaper._id,
+      targetLabel: newPaper.title,
+      details: `${stage.toUpperCase()} submission for ${normalizedCourse} (${year}) queued for review.`,
+    });
+
     return res.status(201).json({
       message:
         "Research paper submitted for administrator or faculty reviewer approval.",
@@ -416,6 +428,19 @@ router.patch(
           console.error("Approve notification error:", notifErr.message);
         }
 
+        await recordAudit({
+          req,
+          action: "PAPER_APPROVED",
+          category: "paper",
+          severity: "info",
+          targetType: "Paper",
+          targetId: paper._id,
+          targetLabel: paper.title,
+          details: paper.reviewRemarks
+            ? `Approved and published (${paper.course}). Remarks: ${paper.reviewRemarks}`
+            : `Approved and published (${paper.course}).`,
+        });
+
         return res.json({
           message: "Paper approved and published to the CICS archive.",
           paper,
@@ -449,6 +474,17 @@ router.patch(
       } catch (notifErr) {
         console.error("Decline notification error:", notifErr.message);
       }
+
+      await recordAudit({
+        req,
+        action: "PAPER_DECLINED",
+        category: "paper",
+        severity: "warning",
+        targetType: "Paper",
+        targetId: paper._id,
+        targetLabel: paper.title,
+        details: `Declined submission (${paper.course}). Remarks: ${paper.reviewRemarks}`,
+      });
 
       return res.json({
         message: "Paper declined with reviewer remarks.",
@@ -582,6 +618,17 @@ router.post("/", protect, adminOnly, uploadPaperFields, async (req, res) => {
     } catch (notificationError) {
       console.error("Paper notification error:", notificationError.message);
     }
+
+    await recordAudit({
+      req,
+      action: "PAPER_PUBLISHED",
+      category: "paper",
+      severity: "info",
+      targetType: "Paper",
+      targetId: newPaper._id,
+      targetLabel: newPaper.title,
+      details: `Directly published by admin for ${normalizedCourse} (${year}).`,
+    });
 
     return res.status(201).json({
       message: "Paper added to the archive.",
@@ -1075,6 +1122,24 @@ router.put("/:id", protect, uploadPaperFields, async (req, res) => {
 
     await paper.save();
 
+    await recordAudit({
+      req,
+      action:
+        paper.status === "archived"
+          ? "PAPER_ARCHIVED"
+          : paperFile || approvalSheetFile
+          ? "PAPER_FILES_UPDATED"
+          : "PAPER_UPDATED",
+      category: "paper",
+      severity: paper.status === "archived" || paperFile ? "warning" : "info",
+      targetType: "Paper",
+      targetId: paper._id,
+      targetLabel: paper.title,
+      details: `Updated record (status: ${paper.status}, course: ${paper.course}${
+        paperFile ? ", replaced PDF" : ""
+      }${approvalSheetFile ? ", replaced approval sheet" : ""}).`,
+    });
+
     return res.json({
       message: "Paper updated.",
       paper: stripBinaryFields(paper),
@@ -1117,6 +1182,17 @@ router.delete("/:id", protect, adminOnly, async (req, res) => {
       { bookmarkCollections: { $exists: true, $type: "array" } },
       { $pull: { "bookmarkCollections.$[].papers": paper._id } }
     );
+
+    await recordAudit({
+      req,
+      action: "PAPER_DELETED",
+      category: "paper",
+      severity: "critical",
+      targetType: "Paper",
+      targetId: paper._id,
+      targetLabel: paper.title,
+      details: `Permanently deleted ${paper.course} (${paper.year}) research paper by ${paper.author}.`,
+    });
 
     return res.json({ message: "Paper deleted successfully." });
   } catch (error) {

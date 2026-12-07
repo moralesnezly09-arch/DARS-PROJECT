@@ -23,6 +23,7 @@ import {
   PlusIcon,
   SearchIcon,
   SettingsIcon,
+  ShieldIcon,
   StudentsIcon,
   SunIcon,
   UserIcon,
@@ -54,6 +55,7 @@ function getPageTitle(pathname, role) {
   if (pathname === "/admin/faculty") return "Faculty & Reviewers";
   if (pathname === "/admin/students") return "Students";
   if (pathname === "/admin/analytics") return "Analytics";
+  if (pathname === "/admin/audit-logs") return "Audit Trail";
   if (pathname.startsWith("/admin/messages")) return "Messages";
   if (pathname === "/admin/settings") return "Settings";
   return "DARS";
@@ -132,6 +134,7 @@ function Sidebar({ children }) {
         { to: "/admin/faculty", label: "Faculty & Reviewers", icon: <StudentsIcon /> },
         { to: "/admin/students", label: "Students", icon: <StudentsIcon /> },
         { to: "/admin/analytics", label: "Analytics", icon: <ChartIcon /> },
+        { to: "/admin/audit-logs", label: "Audit Trail", icon: <ShieldIcon /> },
         { to: "/admin/messages", label: "Messages", icon: <MessagesIcon /> },
         { to: "/notifications", label: "Notifications", icon: <BellIcon /> },
         { to: "/admin/settings", label: "Settings", icon: <SettingsIcon /> },

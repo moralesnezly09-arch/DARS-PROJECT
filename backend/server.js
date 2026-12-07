@@ -17,6 +17,7 @@ const messageRoutes = require("./routes/messageRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const settingsRoutes = require("./routes/settingsRoutes");
 const colloquiumRoutes = require("./routes/colloquiumRoutes");
+const auditRoutes = require("./routes/auditRoutes");
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.use("/api/messages", messageRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/colloquium", colloquiumRoutes);
+app.use("/api/audit-logs", auditRoutes);
 
 // Root & health routes
 app.get("/", (req, res) => {

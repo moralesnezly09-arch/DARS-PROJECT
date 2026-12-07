@@ -3,6 +3,7 @@ const express = require("express");
 
 const Content = require("../models/Content");
 const { protect, adminOnly } = require("../middleware/auth");
+const { recordAudit } = require("../utils/auditLogger");
 
 const router = express.Router();
 
@@ -139,6 +140,17 @@ router.put(
           runValidators: true,
         }
       );
+
+      await recordAudit({
+        req,
+        action: "CONTENT_UPDATED",
+        category: "settings",
+        severity: "info",
+        targetType: "Content",
+        targetId: content._id,
+        targetLabel: key === "help" ? "Help Guide" : "About DARS",
+        details: `Updated public/system content section "${key}".`,
+      });
 
       return res.json({
         message: "Content saved successfully.",

@@ -44,6 +44,7 @@ import {
 } from "./src/screens/SharedScreens";
 import {
   AdminAnalyticsScreen,
+  AdminAuditLogsScreen,
   AdminDashboardScreen,
   AdminPapersScreen,
   AdminStudentsScreen,
@@ -84,6 +85,7 @@ function getScreenTitle(route) {
     "admin-faculty": "Faculty & Reviewers",
     "admin-students": "Students",
     "admin-analytics": "Analytics",
+    "admin-audit": "Audit Trail",
     "admin-messages": "Messages",
     "admin-settings": "Settings",
   };
@@ -189,6 +191,7 @@ function AuthenticatedApp() {
         { key: "admin-faculty", label: "Faculty & Reviewers", icon: "people-circle-outline" },
         { key: "admin-students", label: "Students", icon: "people-outline" },
         { key: "admin-analytics", label: "Analytics", icon: "bar-chart-outline" },
+        { key: "admin-audit", label: "Audit Trail", icon: "lock-closed-outline" },
         { key: "admin-messages", label: "Messages", icon: "chatbubbles-outline" },
         { key: "notifications", label: "Notifications", icon: "notifications-outline" },
         { key: "admin-settings", label: "Settings", icon: "settings-outline" },
@@ -315,6 +318,8 @@ function AuthenticatedApp() {
         return <AdminStudentsScreen onOpenChat={openChat} />;
       case "admin-analytics":
         return <AdminAnalyticsScreen />;
+      case "admin-audit":
+        return <AdminAuditLogsScreen />;
       default:
         return null;
     }

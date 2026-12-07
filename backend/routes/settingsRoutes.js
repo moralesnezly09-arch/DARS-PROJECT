@@ -1,6 +1,7 @@
 const express = require("express");
 const AcademicConfig = require("../models/AcademicConfig");
 const { protect, adminOnly } = require("../middleware/auth");
+const { recordAudit } = require("../utils/auditLogger");
 
 const router = express.Router();
 
@@ -91,6 +92,18 @@ router.put("/academic", protect, adminOnly, async (req, res) => {
     }
 
     await config.save();
+
+    await recordAudit({
+      req,
+      action: "ACADEMIC_CONFIG_UPDATED",
+      category: "settings",
+      severity: "warning",
+      targetType: "AcademicConfig",
+      targetId: config._id,
+      targetLabel: `${config.collegeCode} · ${config.activeAcademicYear}`,
+      details: `Updated academic config (${config.activeAcademicYear}, ${config.activeSemester}, ${config.programs?.length || 0} programs).`,
+    });
+
     return res.json({
       message: "Academic configuration updated successfully.",
       config,

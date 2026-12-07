@@ -9,6 +9,7 @@ const {
   adminOnly,
   facultyOrAdmin,
 } = require("../middleware/auth");
+const { recordAudit } = require("../utils/auditLogger");
 
 const router = express.Router();
 
@@ -130,6 +131,17 @@ router.post("/", protect, adminOnly, async (req, res) => {
         "title author year course semester status filePath approvalSheetPath"
       );
 
+    await recordAudit({
+      req,
+      action: "COLLOQUIUM_CREATED",
+      category: "colloquium",
+      severity: "info",
+      targetType: "Colloquium",
+      targetId: event._id,
+      targetLabel: event.title,
+      details: `Created colloquium event (${event.status}, ${reviewerIds.length} reviewers, ${validEntries.length} entries).`,
+    });
+
     return res.status(201).json({
       message: "Colloquium event created.",
       event: populated,
@@ -218,6 +230,17 @@ router.put("/:id", protect, adminOnly, async (req, res) => {
     }
 
     await event.save();
+
+    await recordAudit({
+      req,
+      action: "COLLOQUIUM_UPDATED",
+      category: "colloquium",
+      severity: "info",
+      targetType: "Colloquium",
+      targetId: event._id,
+      targetLabel: event.title,
+      details: `Updated colloquium event (status: ${event.status}, ${event.entries?.length || 0} entries).`,
+    });
 
     const populated = await Colloquium.findById(event._id)
       .populate("reviewers", "name email academicRank contactNumber")
@@ -343,6 +366,18 @@ router.delete("/:id", protect, adminOnly, async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ message: "Colloquium event not found." });
     }
+
+    await recordAudit({
+      req,
+      action: "COLLOQUIUM_DELETED",
+      category: "colloquium",
+      severity: "critical",
+      targetType: "Colloquium",
+      targetId: deleted._id,
+      targetLabel: deleted.title,
+      details: `Deleted colloquium event scheduled on ${deleted.eventDate ? new Date(deleted.eventDate).toLocaleDateString() : "N/A"}.`,
+    });
+
     return res.json({ message: "Colloquium event deleted." });
   } catch (error) {
     return res.status(500).json({

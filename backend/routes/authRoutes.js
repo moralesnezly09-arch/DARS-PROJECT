@@ -16,6 +16,7 @@ const {
   sendMail,
   explainMailError,
 } = require("../utils/mailer");
+const { recordAudit } = require("../utils/auditLogger");
 
 const router = express.Router();
 
@@ -560,6 +561,15 @@ router.post("/login", async (req, res) => {
     });
 
     if (!user) {
+      await recordAudit({
+        req,
+        action: "AUTH_LOGIN_FAILED",
+        category: "security",
+        severity: "warning",
+        targetType: "Auth",
+        targetLabel: normalizeEmail(email),
+        details: "Failed login attempt (unregistered email).",
+      });
       return res.status(401).json({
         message: "Invalid email or password.",
       });
@@ -571,10 +581,33 @@ router.post("/login", async (req, res) => {
     );
 
     if (!isMatch) {
+      await recordAudit({
+        req,
+        actor: user,
+        action: "AUTH_LOGIN_FAILED",
+        category: "security",
+        severity: "warning",
+        targetType: "Auth",
+        targetId: user._id,
+        targetLabel: user.email,
+        details: `Failed password login attempt for ${user.role} account.`,
+      });
       return res.status(401).json({
         message: "Invalid email or password.",
       });
     }
+
+    await recordAudit({
+      req,
+      actor: user,
+      action: "AUTH_LOGIN_SUCCESS",
+      category: "security",
+      severity: "info",
+      targetType: "Auth",
+      targetId: user._id,
+      targetLabel: user.email,
+      details: `${user.role.toUpperCase()} account signed in.`,
+    });
 
     return res.json({
       message: "Login successful.",
@@ -729,6 +762,18 @@ router.post("/reset-password", async (req, res) => {
     user.resetPasswordExpires = undefined;
 
     await user.save();
+
+    await recordAudit({
+      req,
+      actor: user,
+      action: "AUTH_PASSWORD_RESET",
+      category: "security",
+      severity: "warning",
+      targetType: "User",
+      targetId: user._id,
+      targetLabel: user.email,
+      details: `Completed password reset via email OTP (${user.role}).`,
+    });
 
     return res.json({
       message: "Your password has been reset successfully.",
