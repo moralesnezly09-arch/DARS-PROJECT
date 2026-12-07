@@ -2,18 +2,21 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
+import UserAvatar from "../components/UserAvatar";
 
-function getLabel(item) {
-  return item?.course || item?.program || item?._id || item?.name || "Unspecified";
-}
-
-function getCount(item) {
-  return Number(item?.count || item?.total || item?.paperCount || 0);
+function formatDate(date) {
+  if (!date) return "—";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleDateString("en-PH", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 function AdminHome() {
   const { user } = useAuth();
-
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -25,247 +28,315 @@ function AdminHome() {
       try {
         setLoading(true);
         setError("");
-
         const response = await api.get("/analytics/summary");
-
-        if (mounted) {
-          setData(response.data);
-        }
+        if (mounted) setData(response.data);
       } catch (err) {
         if (mounted) {
           setError(
             err.response?.data?.message ||
-              "Unable to load dashboard information. Please try again."
+              "Unable to load dashboard summary."
           );
         }
       } finally {
-        if (mounted) {
-          setLoading(false);
-        }
+        if (mounted) setLoading(false);
       }
     };
 
     loadDashboard();
-
     return () => {
       mounted = false;
     };
   }, []);
 
-  const courses = Array.isArray(data?.byCourse) ? data.byCourse : [];
-  const bookmarkedPapers = Array.isArray(data?.mostBookmarked)
-    ? data.mostBookmarked
-    : [];
-
-  const topCourses = [...courses]
-    .sort((a, b) => getCount(b) - getCount(a))
-    .slice(0, 5);
-
+  const firstName = user?.name?.trim()?.split(" ")[0] || "Administrator";
   const totalPapers = Number(data?.totalPapers || 0);
   const totalStudents = Number(data?.totalStudents || 0);
-  const totalBookmarks = Number(data?.totalBookmarks || 0);
+  const newStudentsThisMonth = Number(data?.newStudentsThisMonth || 0);
+  const byCourse = Array.isArray(data?.byCourse) ? data.byCourse : [];
+  const byYear = Array.isArray(data?.byYear) ? data.byYear : [];
+  const monthly = Array.isArray(data?.monthly) ? data.monthly.slice(-6) : [];
+  const recentPapers = Array.isArray(data?.recentPapers) ? data.recentPapers : [];
+  const recentStudents = Array.isArray(data?.recentStudents) ? data.recentStudents : [];
 
-  const firstName = user?.name?.trim()?.split(" ")[0] || "Admin";
+  const maxCourse = Math.max(...byCourse.map((c) => Number(c.count || 0)), 1);
+  const maxYear = Math.max(...byYear.map((y) => Number(y.count || 0)), 1);
+  const maxMonthly = Math.max(
+    ...monthly.flatMap((m) => [Number(m.students || 0), Number(m.papers || 0)]),
+    1
+  );
 
   return (
-    <div className="page admin-page">
-      <div className="admin-welcome">
-        <div>
-          <span className="eyebrow-plain">DARS Administration</span>
+    <div className="page-stack">
+      <section className="hero-banner">
+        <div className="hero-banner-top">
+          <div>
+            <span className="hero-eyebrow">CICS Administration</span>
+            <h2>Welcome back, {firstName}</h2>
+            <p>
+              Overview of CICS BSIT & BSIS research papers, pending reviews, faculty reviewers, and colloquium activity.
+            </p>
+          </div>
 
-          <h1>Dashboard</h1>
-
-          <p>
-            Welcome back, {firstName}. Here is an overview of your research
-            archive.
-          </p>
+          <div className="page-actions">
+            <Link to="/admin/papers" className="btn btn-primary">
+              Manage Papers
+            </Link>
+            <Link to="/admin/colloquium" className="btn btn-secondary">
+              Colloquium
+            </Link>
+          </div>
         </div>
+      </section>
 
-        <div className="admin-welcome-mark" aria-hidden="true">
-          <span>DARS</span>
-          <small>Research Archive</small>
+      {error && (
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
         </div>
-      </div>
-
-      {error && <div className="error-message">{error}</div>}
+      )}
 
       {loading ? (
-        <div className="panel admin-loading">
-          <div className="loading-indicator" />
-          <p>Loading dashboard information...</p>
+        <div className="panel">
+          <p className="field-hint">Loading dashboard metrics...</p>
         </div>
       ) : (
         <>
-          <section className="admin-stat-grid">
-            <article className="admin-stat-card">
-              <div className="admin-stat-icon paper-icon">P</div>
-              <div>
-                <span className="admin-stat-label">Research Papers</span>
-                <strong className="admin-stat-value">
-                  {totalPapers.toLocaleString()}
-                </strong>
-                <span className="admin-stat-note">
-                  Papers in the archive
-                </span>
-              </div>
+          <section className="stat-grid stat-grid-3">
+            <article className="stat-card">
+              <span className="stat-card-label">Total Papers</span>
+              <strong className="stat-card-value">
+                {totalPapers.toLocaleString()}
+              </strong>
+              <span className="stat-card-note">Approved BSIT & BSIS studies</span>
             </article>
 
-            <article className="admin-stat-card">
-              <div className="admin-stat-icon student-icon">S</div>
-              <div>
-                <span className="admin-stat-label">Registered Students</span>
-                <strong className="admin-stat-value">
-                  {totalStudents.toLocaleString()}
-                </strong>
-                <span className="admin-stat-note">
-                  Student accounts
-                </span>
-              </div>
+            <article className="stat-card">
+              <span className="stat-card-label">Total Students</span>
+              <strong className="stat-card-value">
+                {totalStudents.toLocaleString()}
+              </strong>
+              <span className="stat-card-note">Registered CICS student accounts</span>
             </article>
 
-            <article className="admin-stat-card">
-              <div className="admin-stat-icon bookmark-icon">B</div>
-              <div>
-                <span className="admin-stat-label">Total Bookmarks</span>
-                <strong className="admin-stat-value">
-                  {totalBookmarks.toLocaleString()}
-                </strong>
-                <span className="admin-stat-note">
-                  Papers saved by students
-                </span>
-              </div>
+            <article className="stat-card">
+              <span className="stat-card-label">New Students This Month</span>
+              <strong className="stat-card-value">
+                {newStudentsThisMonth.toLocaleString()}
+              </strong>
+              <span className="stat-card-note">Current month registrations</span>
             </article>
           </section>
 
-          <section className="admin-section">
-            <div className="admin-section-heading">
-              <div>
-                <span className="admin-section-kicker">Quick access</span>
-                <h2>Manage DARS</h2>
-                <p>Choose a section to manage or review archive information.</p>
-              </div>
-            </div>
-
-            <div className="admin-action-grid">
-              <Link to="/admin/papers" className="admin-action-card">
-                <span className="admin-action-symbol">01</span>
+          <section className="analytics-two-col">
+            <div className="panel">
+              <div className="panel-header">
                 <div>
-                  <strong>Research Papers</strong>
-                  <span>Add, update, and manage archived research papers.</span>
+                  <h3>Papers per Program</h3>
+                  <p>Approved studies across CICS programs.</p>
                 </div>
-                <span className="admin-action-arrow">→</span>
-              </Link>
-
-              <Link to="/admin/students" className="admin-action-card">
-                <span className="admin-action-symbol">02</span>
-                <div>
-                  <strong>Students</strong>
-                  <span>View registered student accounts and information.</span>
-                </div>
-                <span className="admin-action-arrow">→</span>
-              </Link>
-
-              <Link to="/admin/analytics" className="admin-action-card">
-                <span className="admin-action-symbol">03</span>
-                <div>
-                  <strong>Analytics</strong>
-                  <span>Review archive statistics and student activity.</span>
-                </div>
-                <span className="admin-action-arrow">→</span>
-              </Link>
-            </div>
-          </section>
-
-          <section className="admin-dashboard-grid">
-            <div className="panel admin-data-panel">
-              <div className="admin-panel-heading">
-                <div>
-                  <span className="admin-section-kicker">Archive overview</span>
-                  <h2>Papers by Program</h2>
-                </div>
-                <Link to="/admin/analytics" className="admin-text-link">
-                  View analytics
+                <Link to="/admin/analytics" className="btn-link">
+                  Details →
                 </Link>
               </div>
 
-              {topCourses.length > 0 ? (
-                <div className="admin-program-list">
-                  {topCourses.map((item, index) => {
-                    const count = getCount(item);
-                    const percentage =
-                      totalPapers > 0
-                        ? Math.min((count / totalPapers) * 100, 100)
-                        : 0;
-
+              {byCourse.length === 0 ? (
+                <p className="field-hint">No program records yet.</p>
+              ) : (
+                <div className="bar-chart">
+                  {byCourse.map((item) => {
+                    const count = Number(item.count || 0);
                     return (
-                      <div className="admin-program-item" key={`${getLabel(item)}-${index}`}>
-                        <div className="admin-program-details">
-                          <span>{getLabel(item)}</span>
-                          <strong>{count.toLocaleString()}</strong>
-                        </div>
-
-                        <div
-                          className="admin-progress-track"
-                          role="progressbar"
-                          aria-valuenow={Math.round(percentage)}
-                          aria-valuemin="0"
-                          aria-valuemax="100"
-                          aria-label={`${getLabel(item)} paper share`}
-                        >
+                      <div className="bar-row" key={item.course}>
+                        <span className="bar-label">{item.course}</span>
+                        <div className="bar-track">
                           <div
-                            className="admin-progress-fill"
-                            style={{ width: `${percentage}%` }}
+                            className="bar-fill"
+                            style={{ width: `${(count / maxCourse) * 100}%` }}
                           />
                         </div>
+                        <span className="bar-value">{count}</span>
                       </div>
                     );
                   })}
                 </div>
+              )}
+            </div>
+
+            <div className="panel">
+              <div className="panel-header">
+                <div>
+                  <h3>Papers per Year</h3>
+                  <p>Distribution by publication year.</p>
+                </div>
+              </div>
+
+              {byYear.length === 0 ? (
+                <p className="field-hint">No publication year data yet.</p>
               ) : (
-                <div className="admin-empty">
-                  <strong>No program data yet</strong>
-                  <span>Program statistics will appear when data is available.</span>
+                <div className="bar-chart">
+                  {byYear.map((item) => {
+                    const count = Number(item.count || 0);
+                    return (
+                      <div className="bar-row" key={item.year}>
+                        <span className="bar-label">{item.year}</span>
+                        <div className="bar-track">
+                          <div
+                            className="bar-fill bar-fill-gold"
+                            style={{ width: `${(count / maxYear) * 100}%` }}
+                          />
+                        </div>
+                        <span className="bar-value">{count}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-header">
+              <div>
+                <h3>Monthly Activity</h3>
+                <p>New student registrations and paper uploads over the last 6 months.</p>
+              </div>
+              <Link to="/admin/analytics" className="btn-link">
+                Full analytics →
+              </Link>
+            </div>
+
+            {monthly.length === 0 ? (
+              <p className="field-hint">No monthly activity yet.</p>
+            ) : (
+              <>
+                <div className="month-chart">
+                  {monthly.map((m, idx) => {
+                    const students = Number(m.students || 0);
+                    const papers = Number(m.papers || 0);
+                    return (
+                      <div className="month-col" key={`${m.month}-${idx}`}>
+                        <div className="month-bars">
+                          <div
+                            className="month-bar month-bar-students"
+                            style={{
+                              height: `${Math.max((students / maxMonthly) * 100, 4)}%`,
+                            }}
+                            title={`${students} new students`}
+                          />
+                          <div
+                            className="month-bar month-bar-papers"
+                            style={{
+                              height: `${Math.max((papers / maxMonthly) * 100, 4)}%`,
+                            }}
+                            title={`${papers} uploaded papers`}
+                          />
+                        </div>
+                        <span className="month-label">{m.month}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="chart-legend">
+                  <span className="legend-item">
+                    <span
+                      className="legend-swatch"
+                      style={{ background: "var(--maroon)" }}
+                    />
+                    New Students
+                  </span>
+                  <span className="legend-item">
+                    <span
+                      className="legend-swatch"
+                      style={{ background: "var(--gold)" }}
+                    />
+                    Uploaded Papers
+                  </span>
+                </div>
+              </>
+            )}
+          </section>
+
+          <section className="analytics-two-col">
+            <div className="panel">
+              <div className="panel-header">
+                <div>
+                  <h3>Recent Uploaded Papers</h3>
+                  <p>Latest additions to the archive.</p>
+                </div>
+                <Link to="/admin/papers" className="btn-link">
+                  Manage →
+                </Link>
+              </div>
+
+              {recentPapers.length === 0 ? (
+                <p className="field-hint">No uploaded papers yet.</p>
+              ) : (
+                <div className="list-stack">
+                  {recentPapers.map((paper) => (
+                    <div
+                      className="list-row"
+                      key={paper.id}
+                      style={{ paddingLeft: 0, paddingRight: 0 }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ display: "block", fontSize: "0.92rem" }}>
+                          {paper.title}
+                        </strong>
+                        <span className="field-hint">
+                          {paper.author} · {paper.course} · {paper.year}
+                        </span>
+                      </div>
+                      <span className="field-hint">
+                        {formatDate(paper.createdAt)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
 
-            <div className="panel admin-data-panel">
-              <div className="admin-panel-heading">
+            <div className="panel">
+              <div className="panel-header">
                 <div>
-                  <span className="admin-section-kicker">Student activity</span>
-                  <h2>Most Bookmarked Papers</h2>
+                  <h3>Recent Student Registrations</h3>
+                  <p>Newest student accounts in CICS.</p>
                 </div>
+                <Link to="/admin/students" className="btn-link">
+                  View all →
+                </Link>
               </div>
 
-              {bookmarkedPapers.length > 0 ? (
-                <ol className="admin-bookmark-list">
-                  {bookmarkedPapers.slice(0, 5).map((paper, index) => (
-                    <li key={paper._id || paper.id || index}>
-                      <span className="admin-rank">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-
-                      <div className="admin-bookmark-info">
-                        <strong>{paper.title || "Untitled Research Paper"}</strong>
-                        <span>{paper.author || "Author not specified"}</span>
-                      </div>
-
-                      <span className="admin-bookmark-count">
-                        {Number(
-                          paper.bookmarkCount ||
-                            paper.bookmarksCount ||
-                            paper.totalBookmarks ||
-                            paper.count ||
-                            0
-                        ).toLocaleString()}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+              {recentStudents.length === 0 ? (
+                <p className="field-hint">No student registrations yet.</p>
               ) : (
-                <div className="admin-empty">
-                  <strong>No bookmarked papers yet</strong>
-                  <span>Student bookmarks will appear here.</span>
+                <div className="list-stack">
+                  {recentStudents.map((student) => (
+                    <div
+                      className="list-row"
+                      key={student.id}
+                      style={{ paddingLeft: 0, paddingRight: 0, alignItems: "center" }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                        <UserAvatar
+                          name={student.name}
+                          profilePicture={student.profilePicture}
+                          size={36}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <strong style={{ display: "block", fontSize: "0.92rem" }}>
+                            {student.name}
+                          </strong>
+                          <span className="field-hint">
+                            {student.program || "Unspecified"}
+                            {student.year ? ` · ${student.year}` : ""}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="field-hint">
+                        {formatDate(student.createdAt)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

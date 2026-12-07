@@ -1,428 +1,400 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import { getAssetUrl } from "../api/axios";
 import NotificationBell from "./NotificationBell";
+import {
+  BellIcon,
+  BookmarkIcon,
+  CategoriesIcon,
+  ChartIcon,
+  CloseIcon,
+  DashboardIcon,
+  HelpIcon,
+  HistoryIcon,
+  HomeIcon,
+  InfoIcon,
+  LogoutIcon,
+  MenuIcon,
+  MessagesIcon,
+  MoonIcon,
+  PapersIcon,
+  PlusIcon,
+  SearchIcon,
+  SettingsIcon,
+  StudentsIcon,
+  SunIcon,
+  UserIcon,
+} from "./Icons";
 
-const API_ORIGIN = `${window.location.protocol}//${window.location.hostname}:5000`;
-
-const getProfilePictureUrl = (profilePicture) => {
-  if (!profilePicture) return null;
-
-  if (
-    profilePicture.startsWith("http://") ||
-    profilePicture.startsWith("https://")
-  ) {
-    return profilePicture;
+function getPageTitle(pathname, role) {
+  if (pathname === "/") return role === "admin" ? "Dashboard" : "Home";
+  if (pathname.startsWith("/papers/")) return "Paper Details";
+  if (pathname === "/papers" || pathname === "/search") return "Research Papers";
+  if (pathname === "/submit-paper") return "Submit Research";
+  if (pathname === "/my-submissions") return "My Submissions";
+  if (pathname.endsWith("/colloquium") || pathname === "/colloquium") {
+    return "Colloquium";
   }
+  if (pathname === "/categories") return "Categories";
+  if (pathname === "/bookmarks") return "Bookmarks";
+  if (pathname === "/activity-history") return "Activity History";
+  if (pathname.startsWith("/messages")) return "Messages";
+  if (pathname === "/notifications") return "Notifications";
+  if (pathname === "/profile" || pathname === "/settings") {
+    return "Profile & Settings";
+  }
+  if (pathname === "/help") return "Help Guide";
+  if (pathname === "/about") return "About DARS";
+  if (pathname === "/faculty") return "Faculty Workspace";
+  if (pathname === "/faculty/reviews") return "Paper Review Queue";
+  if (pathname === "/admin") return "Dashboard";
+  if (pathname === "/admin/papers") return "Research Papers";
+  if (pathname === "/admin/faculty") return "Faculty & Reviewers";
+  if (pathname === "/admin/students") return "Students";
+  if (pathname === "/admin/analytics") return "Analytics";
+  if (pathname.startsWith("/admin/messages")) return "Messages";
+  if (pathname === "/admin/settings") return "Settings";
+  return "DARS";
+}
 
-  return `${API_ORIGIN}${
-    profilePicture.startsWith("/") ? "" : "/"
-  }${profilePicture}`;
-};
-
-const Svg = ({ children, size = 18 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 20 20"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.6"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    {children}
-  </svg>
-);
-
-const PapersIcon = () => (
-  <Svg>
-    <path d="M5 2.5h6.5L16 7v9.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z" />
-    <path d="M11.5 2.5V7H16" />
-    <path d="M7 11h6M7 14h4" />
-  </Svg>
-);
-
-const DashboardIcon = () => (
-  <Svg>
-    <rect x="2.5" y="2.5" width="6" height="7.5" rx="1" />
-    <rect x="11.5" y="2.5" width="6" height="4.5" rx="1" />
-    <rect x="2.5" y="13" width="6" height="4.5" rx="1" />
-    <rect x="11.5" y="10" width="6" height="7.5" rx="1" />
-  </Svg>
-);
-
-const StudentsIcon = () => (
-  <Svg>
-    <circle cx="7.5" cy="6.8" r="3" />
-    <path d="M2 16.5c0-3 2.4-5 5.5-5s5.5 2 5.5 5" />
-    <circle cx="14.2" cy="7.6" r="2.3" />
-    <path d="M14.5 11.6c2.2 0 3.9 1.5 3.9 3.9" />
-  </Svg>
-);
-
-const CategoriesIcon = () => (
-  <Svg>
-    <path d="M2.5 5.5a1 1 0 0 1 1-1h4l1.7 2h7.3a1 1 0 0 1 1 1V15a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V5.5z" />
-  </Svg>
-);
-
-const StarIcon = () => (
-  <Svg>
-    <path d="M10 1.8l2.47 5.4 5.73.6-4.3 3.94 1.2 5.66L10 14.7l-5.1 2.7 1.2-5.66-4.3-3.94 5.73-.6L10 1.8z" />
-  </Svg>
-);
-
-const ChartIcon = () => (
-  <Svg>
-    <path d="M3 17V3M3 17h14" />
-    <path d="M6.5 14v-3.5M10 14V7M13.5 14v-5" />
-  </Svg>
-);
-
-const MessagesIcon = () => (
-  <Svg>
-    <path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h11A1.5 1.5 0 0 1 17 4.5v8a1.5 1.5 0 0 1-1.5 1.5H8l-4.5 3v-3.5A1.5 1.5 0 0 1 3 12V4.5z" />
-    <path d="M6.5 7h7M6.5 10h5" />
-  </Svg>
-);
-
-const HistoryIcon = () => (
-  <Svg>
-    <path d="M3.2 8a7 7 0 1 1-.1 4" />
-    <path d="M3 3.5V8h4.5" />
-    <path d="M10 5.5V10l3 1.8" />
-  </Svg>
-);
-
-const HelpIcon = () => (
-  <Svg>
-    <circle cx="10" cy="10" r="7.5" />
-    <path d="M7.9 7.9a2.2 2.2 0 1 1 3.2 2c-.7.4-1.1.9-1.1 1.7" />
-    <circle cx="10" cy="14.2" r="0.6" fill="currentColor" />
-  </Svg>
-);
-
-const InfoIcon = () => (
-  <Svg>
-    <circle cx="10" cy="10" r="7.5" />
-    <path d="M10 9v5" />
-    <circle cx="10" cy="6.4" r="0.6" fill="currentColor" />
-  </Svg>
-);
-
-const SunIcon = () => (
-  <Svg size={16}>
-    <circle cx="10" cy="10" r="4" />
-    <path d="M10 1.5v2M10 16.5v2M18.5 10h-2M3.5 10h-2M15.6 4.4l-1.4 1.4M5.8 14.2l-1.4 1.4M15.6 15.6l-1.4-1.4M5.8 5.8L4.4 4.4" />
-  </Svg>
-);
-
-const MoonIcon = () => (
-  <Svg size={16}>
-    <path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8z" />
-  </Svg>
-);
-
-const LogoutIcon = () => (
-  <Svg size={16}>
-    <path d="M8 3H4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1H8" />
-    <path d="M12.5 13.5 16 10l-3.5-3.5M16 10H7.5" />
-  </Svg>
-);
-
-const MenuIcon = () => (
-  <Svg size={22}>
-    <path d="M3 5.5H17M3 10H17M3 14.5H17" />
-  </Svg>
-);
-
-const CloseIcon = () => (
-  <Svg size={22}>
-    <path d="M5 5L15 15M15 5L5 15" />
-  </Svg>
-);
-
-const RESOURCES = {
-  label: "Resources",
-  items: [
-    { to: "/help", text: "Help & User Guide", icon: <HelpIcon /> },
-    { to: "/about", text: "About DARS", icon: <InfoIcon /> },
-  ],
-};
-
-function Sidebar() {
+function Sidebar({ children }) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
-  const [menuOpen, setMenuOpen] = useState(false);
+  const isAdmin = user?.role === "admin";
+  const isFaculty = user?.role === "faculty";
+  const isStudent = !isAdmin && !isFaculty;
+  const pageTitle = getPageTitle(location.pathname, user?.role);
+  const avatarUrl = getAssetUrl(user?.profilePicture);
 
   useEffect(() => {
-    setMenuOpen(false);
+    setDrawerOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!drawerOpen) return;
 
-    const scrollY = window.scrollY;
-    const body = document.body;
-
-    const previousStyles = {
-      position: body.style.position,
-      top: body.style.top,
-      left: body.style.left,
-      right: body.style.right,
-      width: body.style.width,
-      overflow: body.style.overflow,
-    };
-
-    body.style.position = "fixed";
-    body.style.top = `-${scrollY}px`;
-    body.style.left = "0";
-    body.style.right = "0";
-    body.style.width = "100%";
-    body.style.overflow = "hidden";
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     const handleEscape = (event) => {
       if (event.key === "Escape") {
-        setMenuOpen(false);
+        setDrawerOpen(false);
       }
     };
 
     document.addEventListener("keydown", handleEscape);
-
     return () => {
-      body.style.position = previousStyles.position;
-      body.style.top = previousStyles.top;
-      body.style.left = previousStyles.left;
-      body.style.right = previousStyles.right;
-      body.style.width = previousStyles.width;
-      body.style.overflow = previousStyles.overflow;
-
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleEscape);
-      window.scrollTo(0, scrollY);
     };
-  }, [menuOpen]);
+  }, [drawerOpen]);
 
-  const handleLogout = () => {
-    setMenuOpen(false);
-    logout();
-    navigate("/login");
-  };
-
-  const closeMenu = () => setMenuOpen(false);
+  if (!user) return children;
 
   const isActive = (path) => {
-    if (path === "/") {
-      return location.pathname === "/";
+    if (path === "/" || path === "/admin" || path === "/faculty") {
+      return location.pathname === path;
     }
-
+    if (path === "/papers" && location.pathname.startsWith("/papers")) {
+      return true;
+    }
+    if (path === "/messages" && location.pathname.startsWith("/messages")) {
+      return true;
+    }
+    if (
+      path === "/admin/messages" &&
+      location.pathname.startsWith("/admin/messages")
+    ) {
+      return true;
+    }
     return location.pathname === path;
   };
 
-  if (!user) return null;
+  const handleLogout = () => {
+    setDrawerOpen(false);
+    logout();
+    navigate("/login", { replace: true });
+  };
 
-  const profilePictureUrl = getProfilePictureUrl(user.profilePicture);
+  const primaryItems = isAdmin
+    ? [
+        { to: "/admin", label: "Dashboard", icon: <DashboardIcon /> },
+        { to: "/admin/papers", label: "Research Papers", icon: <PapersIcon /> },
+        { to: "/faculty/reviews", label: "Review Queue", icon: <PapersIcon /> },
+        { to: "/admin/colloquium", label: "Colloquium", icon: <ChartIcon /> },
+        { to: "/admin/faculty", label: "Faculty & Reviewers", icon: <StudentsIcon /> },
+        { to: "/admin/students", label: "Students", icon: <StudentsIcon /> },
+        { to: "/admin/analytics", label: "Analytics", icon: <ChartIcon /> },
+        { to: "/admin/messages", label: "Messages", icon: <MessagesIcon /> },
+        { to: "/notifications", label: "Notifications", icon: <BellIcon /> },
+        { to: "/admin/settings", label: "Settings", icon: <SettingsIcon /> },
+      ]
+    : isFaculty
+    ? [
+        { to: "/faculty", label: "Faculty Home", icon: <DashboardIcon /> },
+        { to: "/faculty/reviews", label: "Review Queue", icon: <PapersIcon /> },
+        { to: "/faculty/colloquium", label: "Colloquium", icon: <ChartIcon /> },
+        { to: "/papers", label: "Research Papers", icon: <SearchIcon /> },
+        { to: "/submit-paper", label: "Submit Paper", icon: <PlusIcon /> },
+        { to: "/my-submissions", label: "My Submissions", icon: <HistoryIcon /> },
+        { to: "/notifications", label: "Notifications", icon: <BellIcon /> },
+        { to: "/profile", label: "Profile & Settings", icon: <UserIcon /> },
+      ]
+    : [
+        { to: "/", label: "Home", icon: <HomeIcon /> },
+        { to: "/papers", label: "Research Papers", icon: <PapersIcon /> },
+        { to: "/submit-paper", label: "Submit Paper", icon: <PlusIcon /> },
+        { to: "/my-submissions", label: "My Submissions", icon: <HistoryIcon /> },
+        { to: "/colloquium", label: "Colloquium", icon: <ChartIcon /> },
+        { to: "/categories", label: "Categories", icon: <CategoriesIcon /> },
+        { to: "/bookmarks", label: "Bookmarks", icon: <BookmarkIcon /> },
+        { to: "/messages", label: "Messages", icon: <MessagesIcon /> },
+        { to: "/notifications", label: "Notifications", icon: <BellIcon /> },
+        { to: "/profile", label: "Profile & Settings", icon: <UserIcon /> },
+      ];
 
-  const mainSection =
-    user.role === "admin"
-      ? {
-          label: "Main",
-          items: [
-            {
-              to: "/admin",
-              text: "Dashboard",
-              icon: <DashboardIcon />,
-            },
-            {
-              to: "/admin/papers",
-              text: "Research Papers",
-              icon: <PapersIcon />,
-            },
-            {
-              to: "/admin/students",
-              text: "Students",
-              icon: <StudentsIcon />,
-            },
-            {
-              to: "/categories",
-              text: "Categories",
-              icon: <CategoriesIcon />,
-            },
-            {
-              to: "/admin/analytics",
-              text: "Analytics",
-              icon: <ChartIcon />,
-            },
-            {
-              to: "/admin/messages",
-              text: "Messages",
-              icon: <MessagesIcon />,
-            },
-          ],
-        }
-      : {
-          label: "Search",
-          items: [
-            {
-              to: "/",
-              text: "Research Papers",
-              icon: <PapersIcon />,
-            },
-            {
-              to: "/categories",
-              text: "Categories",
-              icon: <CategoriesIcon />,
-            },
-            {
-              to: "/bookmarks",
-              text: "My Bookmarks",
-              icon: <StarIcon />,
-            },
-            {
-              to: "/activity-history",
-              text: "My Activity",
-              icon: <HistoryIcon />,
-            },
-            {
-              to: "/messages",
-              text: "Messages",
-              icon: <MessagesIcon />,
-            },
-          ],
-        };
+  const secondaryItems = isAdmin || isFaculty
+    ? [
+        { to: "/categories", label: "Program Directory", icon: <CategoriesIcon /> },
+        { to: "/help", label: "Help Guide", icon: <HelpIcon /> },
+        { to: "/about", label: "About DARS", icon: <InfoIcon /> },
+      ]
+    : [
+        { to: "/activity-history", label: "Activity History", icon: <HistoryIcon /> },
+        { to: "/help", label: "Help Guide", icon: <HelpIcon /> },
+        { to: "/about", label: "About DARS", icon: <InfoIcon /> },
+      ];
 
-  const sections = [mainSection, RESOURCES];
+  const studentBottomNav = [
+    { to: "/", label: "Home", icon: <HomeIcon size={20} /> },
+    { to: "/papers", label: "Search", icon: <SearchIcon size={20} /> },
+    { to: "/messages", label: "Messages", icon: <MessagesIcon size={20} /> },
+    { to: "/bookmarks", label: "Saved", icon: <BookmarkIcon size={20} /> },
+    { to: "/profile", label: "Profile", icon: <UserIcon size={20} /> },
+  ];
 
   return (
-    <aside className={`sidebar ${menuOpen ? "sidebar-mobile-open" : ""}`}>
-      <div className="sidebar-topbar">
-        <Link
-          to={user.role === "admin" ? "/admin" : "/"}
-          className="sidebar-brand"
-          onClick={closeMenu}
-          aria-label="DARS home"
-        >
-          <span className="sidebar-brand-mark">DARS</span>
-          <span className="sidebar-brand-sub">ZPPSU Research Archive</span>
-        </Link>
-
-        <div className="sidebar-topbar-actions">
-          <NotificationBell />
-
-          <button
-            type="button"
-            className="sidebar-menu-button"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={menuOpen}
-            aria-controls="dars-sidebar-navigation"
-          >
-            {menuOpen ? <CloseIcon /> : <MenuIcon />}
-          </button>
-        </div>
-      </div>
-
-      {menuOpen && (
+    <div className={`app-shell ${isStudent ? "has-bottom-nav" : ""}`}>
+      {drawerOpen && (
         <button
           type="button"
-          className="sidebar-backdrop"
+          className="nav-backdrop"
           aria-label="Close navigation menu"
-          onClick={closeMenu}
+          onClick={() => setDrawerOpen(false)}
         />
       )}
 
-      <div
-        id="dars-sidebar-navigation"
-        className={`sidebar-collapsible ${
-          menuOpen ? "sidebar-menu-open" : ""
+      <aside
+        id="dars-navigation-drawer"
+        className={`sidebar ${drawerOpen ? "sidebar-open" : ""} ${
+          collapsed ? "sidebar-collapsed" : ""
         }`}
-        aria-hidden={!menuOpen && window.innerWidth <= 780}
+        aria-label="Primary navigation"
       >
-        <nav className="sidebar-nav" aria-label="Main navigation">
-          {sections.map((section) => (
-            <div className="sidebar-section" key={section.label}>
-              <span className="sidebar-section-label">
-                {section.label}
-              </span>
+        <div className="sidebar-header">
+          <Link
+            to={isAdmin ? "/admin" : isFaculty ? "/faculty" : "/"}
+            className="sidebar-brand"
+            onClick={() => setDrawerOpen(false)}
+            title="DARS — CICS Research Archive"
+          >
+            <img src="/logo.jpg" alt="CICS Logo" className="sidebar-logo" />
+            <div className="sidebar-brand-copy">
+              <span className="sidebar-brand-mark">DARS</span>
+              <span className="sidebar-brand-sub">CICS Research Archive</span>
+            </div>
+          </Link>
 
-              {section.items.map((item) => (
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={() => setCollapsed((prev) => !prev)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            <MenuIcon size={17} />
+          </button>
+
+          <button
+            type="button"
+            className="sidebar-close-btn"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Close navigation menu"
+          >
+            <CloseIcon size={20} />
+          </button>
+        </div>
+
+        <div className="sidebar-scroll">
+          <div className="sidebar-section">
+            <span className="sidebar-section-label">
+              {isAdmin ? "Administration" : isFaculty ? "Faculty" : "Menu"}
+            </span>
+            <nav className="sidebar-nav">
+              {primaryItems.map((item) => (
                 <Link
                   key={item.to}
                   to={item.to}
-                  onClick={closeMenu}
+                  onClick={() => setDrawerOpen(false)}
+                  title={collapsed ? item.label : undefined}
                   className={`sidebar-link ${
                     isActive(item.to) ? "sidebar-link-active" : ""
                   }`}
                   aria-current={isActive(item.to) ? "page" : undefined}
                 >
                   {item.icon}
-                  <span>{item.text}</span>
+                  <span>{item.label}</span>
                 </Link>
               ))}
-            </div>
-          ))}
-        </nav>
+            </nav>
+          </div>
+
+          <div className="sidebar-section">
+            <span className="sidebar-section-label">Resources</span>
+            <nav className="sidebar-nav">
+              {secondaryItems.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setDrawerOpen(false)}
+                  title={collapsed ? item.label : undefined}
+                  className={`sidebar-link ${
+                    isActive(item.to) ? "sidebar-link-active" : ""
+                  }`}
+                  aria-current={isActive(item.to) ? "page" : undefined}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </div>
 
         <div className="sidebar-footer">
-          <div className="sidebar-section">
-            <span className="sidebar-section-label">Account</span>
+          <button
+            type="button"
+            className="sidebar-link"
+            onClick={toggleTheme}
+            title={collapsed ? (theme === "dark" ? "Light Mode" : "Dark Mode") : undefined}
+          >
+            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+            <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+          </button>
+
+          <button
+            type="button"
+            className="sidebar-link sidebar-link-danger"
+            onClick={handleLogout}
+            title={collapsed ? "Log out" : undefined}
+          >
+            <LogoutIcon />
+            <span>Log out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="app-workspace">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="topbar-menu-btn"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={drawerOpen}
+              aria-controls="dars-navigation-drawer"
+            >
+              <MenuIcon size={20} />
+            </button>
 
             <Link
-              to="/profile"
-              onClick={closeMenu}
-              className={`sidebar-link ${
-                isActive("/profile") ? "sidebar-link-active" : ""
-              }`}
-              aria-current={
-                isActive("/profile") ? "page" : undefined
-              }
+              to={isAdmin ? "/admin" : isFaculty ? "/faculty" : "/"}
+              className="topbar-mobile-logo"
+              aria-label="DARS Home"
             >
-              <div className="sidebar-avatar">
-                {profilePictureUrl ? (
+              <img src="/logo.jpg" alt="CICS Logo" />
+            </Link>
+
+            <div className="topbar-title-group">
+              <span className="topbar-unit">
+                {isAdmin
+                  ? "CICS · Administration"
+                  : isFaculty
+                  ? "CICS · Faculty"
+                  : "DARS · CICS Archive"}
+              </span>
+              <h1 className="topbar-title">{pageTitle}</h1>
+            </div>
+          </div>
+
+          <div className="topbar-right">
+            <div className="topbar-bell-wrap">
+              <NotificationBell />
+            </div>
+
+            <Link
+              to={isAdmin ? "/admin/settings" : "/profile"}
+              className="topbar-profile-pill"
+              aria-label="Open profile and settings"
+            >
+              <span className="topbar-avatar">
+                {avatarUrl ? (
                   <img
-                    src={profilePictureUrl}
+                    src={avatarUrl}
                     alt=""
-                    onError={(event) => {
-                      event.currentTarget.style.display = "none";
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
                     }}
                   />
                 ) : (
                   (user.name || "U").charAt(0).toUpperCase()
                 )}
-              </div>
-
-              <span>My Profile</span>
-            </Link>
-
-            <button
-              type="button"
-              className="sidebar-link"
-              onClick={toggleTheme}
-            >
-              {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-              <span>
-                {theme === "dark" ? "Light Mode" : "Dark Mode"}
               </span>
-            </button>
 
-            <button
-              type="button"
-              className="sidebar-link sidebar-link-danger"
-              onClick={handleLogout}
-            >
-              <LogoutIcon />
-              <span>Log out</span>
-            </button>
+              <span className="topbar-user-meta">
+                <strong>{user.name || "User"}</strong>
+                <small>
+                  {isAdmin
+                    ? "Administrator"
+                    : isFaculty
+                    ? user.academicRank || "CICS Faculty"
+                    : user.program || "Student"}
+                </small>
+              </span>
+            </Link>
           </div>
-        </div>
+        </header>
+
+        <main className="app-content">{children}</main>
+
+        {isStudent && (
+          <nav className="mobile-bottom-nav" aria-label="Student quick navigation">
+            {studentBottomNav.map((item) => {
+              const active = isActive(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`bottom-nav-item ${active ? "is-active" : ""}`}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
       </div>
-    </aside>
+    </div>
   );
 }
 

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
@@ -26,11 +25,7 @@ function VerifyOTP() {
 
   useEffect(() => {
     if (countdown <= 0) return;
-
-    const timer = setTimeout(() => {
-      setCountdown((previous) => previous - 1);
-    }, 1000);
-
+    const timer = setTimeout(() => setCountdown((prev) => prev - 1), 1000);
     return () => clearTimeout(timer);
   }, [countdown]);
 
@@ -42,7 +37,6 @@ function VerifyOTP() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
     if (!/^\d{6}$/.test(otp)) {
       setError("Please enter the complete 6-digit verification code.");
       return;
@@ -59,15 +53,12 @@ function VerifyOTP() {
       });
 
       const { token, user } = response.data;
-
       if (!token || !user) {
         throw new Error("Incomplete verification response.");
       }
 
       clearPendingVerification();
-
       login(user, token);
-
       navigate("/", { replace: true });
     } catch (err) {
       setError(
@@ -88,22 +79,12 @@ function VerifyOTP() {
       setError("");
       setMessage("");
 
-      const response = await api.post("/auth/signup/resend", {
-        challengeToken,
-      });
-
-      setMessage(
-        response.data.message || "A new verification code has been sent."
-      );
-
+      const response = await api.post("/auth/signup/resend", { challengeToken });
+      setMessage(response.data.message || "A new verification code has been sent.");
       setCountdown(response.data.resendAfter || 60);
       setOtp("");
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to resend the verification code."
-      );
-
+      setError(err.response?.data?.message || "Unable to resend verification code.");
       if (err.response?.data?.resendAfter) {
         setCountdown(err.response.data.resendAfter);
       }
@@ -119,85 +100,78 @@ function VerifyOTP() {
 
   return (
     <div className="auth-page">
-      <form className="auth-form" onSubmit={handleSubmit}>
-        <div className="auth-brand">
-          <span className="eyebrow-plain">ZPPSU RESEARCH ARCHIVE</span>
-          <img src="/logo.jpg" alt="ZPPSU Logo" />
+      <form className="auth-card" onSubmit={handleSubmit}>
+        <div className="auth-brand-row">
+          <img src="/logo.jpg" alt="CICS Logo" />
+          <div>
+            <span className="page-eyebrow">Email Verification</span>
+            <h1 className="auth-title">Verify Your Account</h1>
+          </div>
         </div>
 
-        <div className="auth-heading">
-          <h2>Verify Your Email</h2>
-          <p>
-            One more step to complete your DARS registration.
-          </p>
-        </div>
-
-        <p className="otp-email-notice">
-          We sent a 6-digit verification code to:
-          <strong>{maskedEmail}</strong>
+        <p className="auth-subtitle">
+          Enter the 6-digit code sent to <strong>{maskedEmail}</strong>. Code expires in 10 minutes.
         </p>
 
         {error && (
-          <div className="error-message" role="alert">
-            {error}
+          <div className="alert alert-error" role="alert">
+            <span>{error}</span>
           </div>
         )}
 
         {message && (
-          <div className="success-message" role="status">
-            {message}
+          <div className="alert alert-success" role="status">
+            <span>{message}</span>
           </div>
         )}
 
-        <div className="auth-field">
-          <label htmlFor="verification-code">Verification Code</label>
+        <div className="field">
+          <label htmlFor="verification-code">6-Digit Verification Code</label>
           <input
             id="verification-code"
+            className="input"
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
-            placeholder="Enter 6-digit code"
+            placeholder="000000"
             value={otp}
-            onChange={(event) =>
-              setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))
-            }
+            onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
             maxLength={6}
+            style={{ textAlign: "center", letterSpacing: "0.35em", fontWeight: 700, fontSize: "1.15rem" }}
             required
           />
         </div>
 
-        <button type="submit" disabled={loading || otp.length !== 6}>
-          {loading ? "Verifying..." : "Verify and Continue"}
+        <button type="submit" className="btn btn-primary" disabled={loading || otp.length !== 6}>
+          {loading ? "Verifying..." : "Verify & Create Account"}
         </button>
 
-        <div className="otp-resend">
-          <p>Didn't receive the code?</p>
-
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
           <button
             type="button"
-            className="otp-resend-button"
+            className="btn-link"
             onClick={handleResend}
             disabled={countdown > 0 || resending}
           >
             {resending
               ? "Sending..."
               : countdown > 0
-                ? `Resend code in ${countdown}s`
-                : "Resend Verification Code"}
+              ? `Resend in ${countdown}s`
+              : "Resend code"}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleCancel}
+            disabled={loading}
+          >
+            Cancel
           </button>
         </div>
 
-        <button
-          type="button"
-          className="otp-cancel-button"
-          onClick={handleCancel}
-          disabled={loading}
-        >
-          Cancel
-        </button>
-
-        <div className="auth-switch">
-          <p>Having trouble?</p>
+        <div className="auth-footer">
+          Wrong email?{" "}
           <Link to="/register" onClick={clearPendingVerification}>
             Back to Sign Up
           </Link>

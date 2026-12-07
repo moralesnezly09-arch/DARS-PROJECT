@@ -19,9 +19,21 @@ const paperSchema = new mongoose.Schema(
       required: true,
     },
 
+    college: {
+      type: String,
+      default: "CICS",
+      trim: true,
+    },
+
     course: {
       type: String,
       required: true,
+      trim: true,
+    },
+
+    semester: {
+      type: String,
+      default: "1st Semester",
       trim: true,
     },
 
@@ -46,9 +58,20 @@ const paperSchema = new mongoose.Schema(
       required: true,
     },
 
+    approvalSheetPath: {
+      type: String,
+      default: "",
+    },
+
+    submissionType: {
+      type: String,
+      enum: ["proposal", "final"],
+      default: "final",
+    },
+
     status: {
       type: String,
-      enum: ["approved", "archived"],
+      enum: ["pending", "approved", "declined", "archived"],
       default: "approved",
     },
 
@@ -56,6 +79,23 @@ const paperSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
+    },
+
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    reviewedAt: {
+      type: Date,
+      default: null,
+    },
+
+    reviewRemarks: {
+      type: String,
+      default: "",
+      trim: true,
     },
 
     viewCount: {

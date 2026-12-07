@@ -1,9 +1,20 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
-import "./messages.css";
+import UserAvatar from "../components/UserAvatar";
+import { SendIcon, TrashIcon } from "../components/Icons";
+
+function formatDate(date) {
+  if (!date) return "";
+  return new Date(date).toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 function MessageChat() {
   const { user } = useAuth();
@@ -17,19 +28,19 @@ function MessageChat() {
   const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+  const bottomRef = useRef(null);
 
   const loadChat = async () => {
     try {
+      setError("");
       const response = await api.get(
         `/messages/admin/student/${studentId}/conversations`
       );
-
       setStudent(response.data.student);
       setConversation(response.data.conversation);
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to load this student's chat."
+        err.response?.data?.message || "Unable to load this student's chat."
       );
     } finally {
       setLoading(false);
@@ -41,33 +52,28 @@ function MessageChat() {
       navigate("/messages", { replace: true });
       return;
     }
-
     loadChat();
   }, [studentId, user?.role]);
 
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [conversation?.messages?.length]);
+
   const sendReply = async (event) => {
     event.preventDefault();
-
     const messageText = message.trim();
-
     if (!messageText || !conversation?._id || sending) return;
 
     try {
       setSending(true);
       setError("");
-
-      await api.post(
-        `/messages/admin/${conversation._id}/reply`,
-        { message: messageText }
-      );
-
+      await api.post(`/messages/admin/${conversation._id}/reply`, {
+        message: messageText,
+      });
       setMessage("");
       await loadChat();
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to send your reply."
-      );
+      setError(err.response?.data?.message || "Unable to send your reply.");
     } finally {
       setSending(false);
     }
@@ -75,170 +81,137 @@ function MessageChat() {
 
   const deleteChat = async () => {
     if (!conversation?._id) return;
-
-    const confirmed = window.confirm(
-      "Remove this chat from your inbox? The student's chat history will not be deleted."
-    );
-
-    if (!confirmed) return;
+    if (
+      !window.confirm(
+        "Remove this chat from your admin inbox? The student's chat history will remain intact."
+      )
+    ) {
+      return;
+    }
 
     try {
       setDeleting(true);
-      setError("");
-
-      await api.delete(
-        `/messages/admin/${conversation._id}`
-      );
-
+      await api.delete(`/messages/admin/${conversation._id}`);
       navigate("/admin/messages");
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to remove this chat."
-      );
+      setError(err.response?.data?.message || "Unable to remove this chat.");
     } finally {
       setDeleting(false);
     }
   };
 
-  const formatDate = (date) => {
-    if (!date) return "";
-
-    return new Date(date).toLocaleString([], {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  };
-
   if (loading) {
     return (
-      <div className="messages-page">
-        <div className="chat-loading">Loading chat...</div>
-      </div>
-    );
-  }
-
-  if (!conversation) {
-    return (
-      <div className="messages-page">
-        <button
-          type="button"
-          className="chat-back-button"
-          onClick={() => navigate("/admin/messages")}
-        >
-          ← Back to Student Inbox
-        </button>
-
-        <div className="chat-error">
-          {error || "This conversation could not be found."}
-        </div>
+      <div className="panel">
+        <p className="field-hint">Loading student conversation...</p>
       </div>
     );
   }
 
   return (
-    <div className="messages-page">
-      <div className="message-chat-page-heading">
+    <div className="page-stack">
+      <div>
         <button
           type="button"
-          className="chat-back-button"
+          className="btn-link"
           onClick={() => navigate("/admin/messages")}
         >
           ← Back to Student Inbox
         </button>
-
-        <span className="messages-eyebrow">
-          ADMIN SUPPORT
-        </span>
-
-        <h1>Student Conversation</h1>
-        <p>Continue your support conversation with this student.</p>
       </div>
 
-      {error && <div className="chat-error">{error}</div>}
-
-      <section className="support-chat full-page-support-chat">
-        <div className="support-chat-header">
-          <div className="support-avatar support-header-avatar">
-            {(student?.name || "S")
-              .charAt(0)
-              .toUpperCase()}
-          </div>
-
-          <div className="support-header-info">
-            <h2>{student?.name || "Student"}</h2>
-            <span>{student?.email || "Student Support Chat"}</span>
-          </div>
-
-          <button
-            type="button"
-            className="support-delete-button"
-            onClick={deleteChat}
-            disabled={deleting}
-          >
-            {deleting ? "Removing..." : "Delete chat"}
-          </button>
+      {error && (
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
         </div>
+      )}
 
-        <div className="support-messages">
-          {conversation.messages?.length ? (
-            conversation.messages.map((item) => {
-              const isMine = item.senderRole === "admin";
-
-              return (
-                <div
-                  key={item._id}
-                  className={`support-message-row ${
-                    isMine ? "sent" : "received"
-                  }`}
-                >
-                  <div className="support-message">
-                    <span className="support-message-sender">
-                      {isMine ? "You" : student?.name || "Student"}
-                    </span>
-
-                    <p>{item.body}</p>
-
-                    <small>{formatDate(item.createdAt)}</small>
-                  </div>
+      {!conversation ? (
+        <div className="empty-box">
+          <h3>Conversation not found</h3>
+          <p>This conversation may have been removed from your inbox.</p>
+        </div>
+      ) : (
+        <section className="chat-card">
+          <div className="chat-card-header">
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <UserAvatar
+                name={student?.name || "Student"}
+                profilePicture={student?.profilePicture}
+                size={42}
+                className="inbox-avatar"
+              />
+              <div>
+                <strong>{student?.name || "Student"}</strong>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <span className="field-hint">{student?.email}</span>
+                  <span className="badge badge-gold">
+                    {conversation.subject || "DARS Support"}
+                  </span>
                 </div>
-              );
-            })
-          ) : (
-            <div className="support-no-selection">
-              <h2>No messages yet</h2>
-              <p>Send a message to start the conversation.</p>
+              </div>
             </div>
-          )}
-        </div>
 
-        <form
-          className="support-reply-form"
-          onSubmit={sendReply}
-        >
-          <textarea
-            placeholder="Type your reply..."
-            value={message}
-            onChange={(event) =>
-              setMessage(event.target.value)
-            }
-            maxLength={4000}
-            rows={1}
-            required
-          />
+            <button
+              type="button"
+              className="btn btn-danger-outline btn-sm"
+              onClick={deleteChat}
+              disabled={deleting}
+            >
+              <TrashIcon size={15} />
+              <span>{deleting ? "Removing..." : "Delete Chat"}</span>
+            </button>
+          </div>
 
-          <button
-            type="submit"
-            disabled={sending || !message.trim()}
-          >
-            {sending ? "Sending..." : "Send"}
-            <span>➤</span>
-          </button>
-        </form>
-      </section>
+          <div className="chat-messages-area">
+            {conversation.messages?.length ? (
+              conversation.messages.map((item) => {
+                const isMine = item.senderRole === "admin";
+                return (
+                  <div
+                    key={item._id}
+                    className={`chat-bubble-row ${isMine ? "is-mine" : ""}`}
+                  >
+                    <div className="chat-bubble">
+                      <span className="chat-bubble-sender">
+                        {isMine ? "You (Admin)" : student?.name || "Student"}
+                      </span>
+                      <p>{item.body}</p>
+                      <small>{formatDate(item.createdAt)}</small>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="empty-box" style={{ margin: "auto" }}>
+                <h3>No messages yet</h3>
+                <p>Send a reply to start the conversation.</p>
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+
+          <form className="chat-compose" onSubmit={sendReply}>
+            <textarea
+              className="textarea"
+              placeholder="Write your reply to this student..."
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              maxLength={4000}
+              rows={1}
+              required
+            />
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={sending || !message.trim()}
+            >
+              <SendIcon size={16} />
+              <span>{sending ? "Sending..." : "Reply"}</span>
+            </button>
+          </form>
+        </section>
+      )}
     </div>
   );
 }

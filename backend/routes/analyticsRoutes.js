@@ -1,184 +1,264 @@
 const express = require("express");
+
 const Paper = require("../models/Paper");
 const User = require("../models/User");
+const Colloquium = require("../models/Colloquium");
+
 const { protect, adminOnly } = require("../middleware/auth");
+
+const CICS_PROGRAMS = ["BSIT", "BSIS"];
 
 const router = express.Router();
 
-// The last 6 calendar months, oldest first (e.g. Apr, May, Jun, ...).
 const lastSixMonths = () => {
   const now = new Date();
   const months = [];
+
   for (let i = 5; i >= 0; i--) {
     const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+
     months.push({
       start,
       end,
       label: start.toLocaleString("en-US", { month: "short" }),
     });
   }
+
   return months;
 };
 
-// GET /api/analytics/summary  (ADMIN ONLY)
+/* =========================================
+   ADMIN ANALYTICS SUMMARY (WITH YEAR / SEMESTER / PROGRAM FILTERS)
+   GET /api/analytics/summary
+========================================= */
+
 router.get("/summary", protect, adminOnly, async (req, res) => {
   try {
+    const { year, semester, program } = req.query;
+
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const months = lastSixMonths();
 
+    const paperMatch = {
+      status: "approved",
+      course: { $in: CICS_PROGRAMS },
+    };
+
+    if (year && Number.isInteger(Number(year))) {
+      paperMatch.year = Number(year);
+    }
+    if (semester && String(semester).trim()) {
+      paperMatch.semester = String(semester).trim();
+    }
+    if (program && CICS_PROGRAMS.includes(String(program).trim().toUpperCase())) {
+      paperMatch.course = String(program).trim().toUpperCase();
+    }
+
     const [
       totalPapers,
+      pendingPapersCount,
       totalStudents,
       newStudentsThisMonth,
-      viewsResult,
+      facultyCount,
+      colloquiumCount,
       bookmarksResult,
       byCourse,
       byYear,
-      topKeywords,
-      mostViewed,
+      bySemester,
       mostBookmarked,
       studentsByProgram,
       recentStudents,
+      recentPapers,
       monthly,
     ] = await Promise.all([
-      Paper.countDocuments({ status: "approved" }),
-      User.countDocuments({ role: "student" }),
-      User.countDocuments({ role: "student", createdAt: { $gte: startOfMonth } }),
+      Paper.countDocuments(paperMatch),
+      Paper.countDocuments({ status: "pending" }),
+      User.countDocuments({
+        role: "student",
+        program: { $in: CICS_PROGRAMS },
+      }),
+      User.countDocuments({
+        role: "student",
+        program: { $in: CICS_PROGRAMS },
+        createdAt: { $gte: startOfMonth },
+      }),
+      User.countDocuments({ role: "faculty" }),
+      Colloquium.countDocuments(),
 
-      // Total views across all approved papers
-      Paper.aggregate([
-        { $match: { status: "approved" } },
-        { $group: { _id: null, total: { $sum: "$viewCount" } } },
-      ]),
-
-      // Total number of bookmarks saved by all users
       User.aggregate([
-        {
-          $group: {
-            _id: null,
-            total: { $sum: { $size: { $ifNull: ["$bookmarks", []] } } },
-          },
-        },
-      ]),
-
-      // Papers per program
-      Paper.aggregate([
-        { $match: { status: "approved" } },
-        { $group: { _id: "$course", count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-      ]),
-
-      // Papers per year
-      Paper.aggregate([
-        { $match: { status: "approved" } },
-        { $group: { _id: "$year", count: { $sum: 1 } } },
-        { $sort: { _id: 1 } },
-      ]),
-
-      // Most common keywords
-      Paper.aggregate([
-        { $match: { status: "approved" } },
-        { $unwind: "$keywords" },
-        { $group: { _id: { $toLower: "$keywords" }, count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-        { $limit: 12 },
-      ]),
-
-      // Top 5 most viewed papers
-      Paper.find({ status: "approved" })
-        .sort({ viewCount: -1 })
-        .limit(5)
-        .select("title author viewCount"),
-
-      // Top 5 most bookmarked papers
-      User.aggregate([
+        { $match: { role: "student", program: { $in: CICS_PROGRAMS } } },
         { $unwind: "$bookmarks" },
-        { $group: { _id: "$bookmarks", count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-        { $limit: 5 },
         {
           $lookup: {
             from: "papers",
-            localField: "_id",
+            localField: "bookmarks",
             foreignField: "_id",
             as: "paper",
           },
         },
         { $unwind: "$paper" },
-        { $project: { count: 1, title: "$paper.title", author: "$paper.author" } },
-      ]),
-
-      // Students per program (blank program shows as "Not set")
-      User.aggregate([
-        { $match: { role: "student" } },
         {
-          $group: {
-            _id: {
-              $cond: [{ $eq: [{ $ifNull: ["$program", ""] }, ""] }, "Not set", "$program"],
-            },
-            count: { $sum: 1 },
+          $match: {
+            "paper.status": "approved",
+            "paper.course": { $in: CICS_PROGRAMS },
           },
         },
+        { $count: "total" },
+      ]),
+
+      Paper.aggregate([
+        { $match: paperMatch },
+        { $group: { _id: "$course", count: { $sum: 1 } } },
         { $sort: { count: -1 } },
       ]),
 
-      // 5 newest students
-      User.find({ role: "student" })
+      Paper.aggregate([
+        { $match: paperMatch },
+        { $group: { _id: "$year", count: { $sum: 1 } } },
+        { $sort: { _id: 1 } },
+      ]),
+
+      Paper.aggregate([
+        { $match: paperMatch },
+        { $group: { _id: "$semester", count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
+
+      User.aggregate([
+        { $match: { role: "student", program: { $in: CICS_PROGRAMS } } },
+        { $unwind: "$bookmarks" },
+        {
+          $lookup: {
+            from: "papers",
+            localField: "bookmarks",
+            foreignField: "_id",
+            as: "paper",
+          },
+        },
+        { $unwind: "$paper" },
+        {
+          $match: {
+            "paper.status": "approved",
+            "paper.course": { $in: CICS_PROGRAMS },
+          },
+        },
+        {
+          $group: {
+            _id: "$bookmarks",
+            count: { $sum: 1 },
+            paper: { $first: "$paper" },
+          },
+        },
+        { $sort: { count: -1 } },
+        { $limit: 5 },
+        {
+          $project: {
+            count: 1,
+            title: "$paper.title",
+            author: "$paper.author",
+          },
+        },
+      ]),
+
+      User.aggregate([
+        { $match: { role: "student", program: { $in: CICS_PROGRAMS } } },
+        { $group: { _id: "$program", count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
+
+      User.find({
+        role: "student",
+        program: { $in: CICS_PROGRAMS },
+      })
         .sort({ createdAt: -1 })
         .limit(5)
         .select("name program year profilePicture createdAt"),
 
-      // New students and new papers for each of the last 6 months
+      Paper.find(paperMatch)
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .select("title author year course semester createdAt"),
+
       Promise.all(
-        months.map(async (m) => ({
-          month: m.label,
-          students: await User.countDocuments({
-            role: "student",
-            createdAt: { $gte: m.start, $lt: m.end },
-          }),
-          papers: await Paper.countDocuments({
-            createdAt: { $gte: m.start, $lt: m.end },
-          }),
-        }))
+        months.map(async (month) => {
+          const [students, papers] = await Promise.all([
+            User.countDocuments({
+              role: "student",
+              program: { $in: CICS_PROGRAMS },
+              createdAt: { $gte: month.start, $lt: month.end },
+            }),
+            Paper.countDocuments({
+              ...paperMatch,
+              createdAt: { $gte: month.start, $lt: month.end },
+            }),
+          ]);
+
+          return {
+            month: month.label,
+            students,
+            papers,
+          };
+        })
       ),
     ]);
 
-    res.json({
+    return res.json({
       totalPapers,
+      pendingPapersCount,
       totalStudents,
       newStudentsThisMonth,
-      totalViews: viewsResult[0]?.total || 0,
+      facultyCount,
+      colloquiumCount,
       totalBookmarks: bookmarksResult[0]?.total || 0,
-      byCourse: byCourse.map((c) => ({ course: c._id || "Unspecified", count: c.count })),
-      byYear: byYear.map((y) => ({ year: y._id, count: y.count })),
-      topKeywords: topKeywords.map((k) => ({ keyword: k._id, count: k.count })),
-      mostViewed: mostViewed.map((p) => ({
-        id: p._id,
-        title: p.title,
-        author: p.author,
-        viewCount: p.viewCount,
+      byCourse: byCourse.map((item) => ({
+        course: item._id || "Unspecified",
+        count: item.count,
       })),
-      mostBookmarked: mostBookmarked.map((p) => ({
-        id: p._id,
-        title: p.title,
-        author: p.author,
-        count: p.count,
+      byYear: byYear.map((item) => ({
+        year: item._id,
+        count: item.count,
       })),
-      studentsByProgram: studentsByProgram.map((p) => ({ program: p._id, count: p.count })),
-      recentStudents: recentStudents.map((s) => ({
-        id: s._id,
-        name: s.name,
-        program: s.program,
-        year: s.year,
-        profilePicture: s.profilePicture,
-        createdAt: s.createdAt,
+      bySemester: bySemester.map((item) => ({
+        semester: item._id || "Unspecified",
+        count: item.count,
+      })),
+      mostBookmarked: mostBookmarked.map((paper) => ({
+        id: paper._id,
+        title: paper.title,
+        author: paper.author,
+        count: paper.count,
+      })),
+      studentsByProgram: studentsByProgram.map((item) => ({
+        program: item._id,
+        count: item.count,
+      })),
+      recentStudents: recentStudents.map((student) => ({
+        id: student._id,
+        name: student.name,
+        program: student.program,
+        year: student.year,
+        profilePicture: student.profilePicture,
+        createdAt: student.createdAt,
+      })),
+      recentPapers: recentPapers.map((paper) => ({
+        id: paper._id,
+        title: paper.title,
+        author: paper.author,
+        year: paper.year,
+        course: paper.course,
+        semester: paper.semester,
+        createdAt: paper.createdAt,
       })),
       monthly,
     });
   } catch (error) {
-    res.status(500).json({ message: "Server error.", error: error.message });
+    console.error("Analytics summary error:", error.message);
+    return res.status(500).json({
+      message: "Server error.",
+      error: error.message,
+    });
   }
 });
 

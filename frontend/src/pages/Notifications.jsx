@@ -1,100 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
+import Pagination, { usePagination } from "../components/Pagination";
+import NotificationTypeIcon from "../components/NotificationTypeIcon";
+import { TrashIcon } from "../components/Icons";
+import {
+  formatNotifTime,
+  getNotificationMeta,
+  groupNotifications,
+} from "../utils/notificationMeta";
 
-function formatDate(date) {
-  if (!date) return "";
-
-  const value = new Date(date);
-
-  if (Number.isNaN(value.getTime())) return "";
-
-  const difference = Date.now() - value.getTime();
-  const minutes = Math.floor(difference / 60000);
-  const hours = Math.floor(difference / 3600000);
-  const days = Math.floor(difference / 86400000);
-
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  if (hours < 24) return `${hours}h ago`;
-  if (days < 7) return `${days}d ago`;
-
-  return value.toLocaleDateString([], {
-    month: "short",
-    day: "numeric",
-    year:
-      value.getFullYear() !== new Date().getFullYear()
-        ? "numeric"
-        : undefined,
-  });
-}
-
-function getGroupedNotifications(notifications) {
-  const groups = new Map();
-
-  notifications.forEach((notification) => {
-    const student = notification.student;
-
-    if (notification.type === "new_message" && student?._id) {
-      const studentId = student._id.toString();
-
-      if (!groups.has(studentId)) {
-        groups.set(studentId, {
-          id: `student-${studentId}`,
-          type: "student_group",
-          student,
-          items: [],
-          latestNotification: notification,
-        });
-      }
-
-      groups.get(studentId).items.push(notification);
-      return;
-    }
-
-    groups.set(`notification-${notification._id}`, {
-      id: `notification-${notification._id}`,
-      type: "single",
-      items: [notification],
-      latestNotification: notification,
-    });
-  });
-
-  return Array.from(groups.values()).sort(
-    (a, b) =>
-      new Date(b.latestNotification.createdAt) -
-      new Date(a.latestNotification.createdAt)
+function isToday(dateValue) {
+  if (!dateValue) return false;
+  const d = new Date(dateValue);
+  if (Number.isNaN(d.getTime())) return false;
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
   );
-}
-
-function getNotificationTitle(group) {
-  const notification = group.latestNotification;
-
-  if (group.type === "student_group") {
-    return group.student?.name || "New message";
-  }
-
-  if (notification.type === "new_bookmark") {
-    return "Research bookmarked";
-  }
-
-  if (notification.type === "related_research") {
-    return "New related research available";
-  }
-
-  return notification.title || "Notification";
-}
-
-function getNotificationTypeLabel(group) {
-  const notification = group.latestNotification;
-
-  if (group.type === "student_group") return "Message";
-  if (notification.type === "new_paper") return "New research";
-  if (notification.type === "admin_reply") return "Admin reply";
-  if (notification.type === "new_bookmark") return "Bookmark";
-  if (notification.type === "related_research") return "Related research";
-
-  return "Update";
 }
 
 function Notifications() {
@@ -103,24 +28,21 @@ function Notifications() {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [activeTab, setActiveTab] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [processingId, setProcessingId] = useState(null);
 
-  const loadNotifications = async () => {
+  const loadNotifications = useCallback(async () => {
     try {
       setError("");
-
       const response = await api.get("/notifications");
       const items = response.data.notifications || [];
-
       setNotifications(items);
       setUnreadCount(
-        response.data.unreadCount ??
-          items.filter((item) => !item.isRead).length
+        response.data.unreadCount ?? items.filter((item) => !item.isRead).length
       );
     } catch (err) {
-      console.error("Unable to load notifications:", err);
       setError(
         err.response?.data?.message ||
           "Unable to load notifications. Please try again."
@@ -128,53 +50,83 @@ function Notifications() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadNotifications();
-  }, []);
+  }, [loadNotifications]);
 
   const groupedNotifications = useMemo(
-    () => getGroupedNotifications(notifications),
+    () => groupNotifications(notifications),
     [notifications]
   );
 
+  const unreadGroups = useMemo(
+    () =>
+      groupedNotifications.filter((g) => g.items.some((item) => !item.isRead))
+        .length,
+    [groupedNotifications]
+  );
+
+  const readGroups = useMemo(
+    () =>
+      groupedNotifications.filter((g) => g.items.every((item) => item.isRead))
+        .length,
+    [groupedNotifications]
+  );
+
   const filteredNotifications = useMemo(() => {
-    if (activeTab === "unread") {
-      return groupedNotifications.filter((group) =>
-        group.items.some((item) => !item.isRead)
-      );
-    }
+    return groupedNotifications.filter((g) => {
+      const hasUnread = g.items.some((item) => !item.isRead);
+      if (activeTab === "unread" && !hasUnread) return false;
+      if (activeTab === "read" && hasUnread) return false;
 
-    if (activeTab === "read") {
-      return groupedNotifications.filter((group) =>
-        group.items.every((item) => item.isRead)
-      );
-    }
+      if (categoryFilter !== "all") {
+        const meta = getNotificationMeta(g);
+        if (meta.category !== categoryFilter) return false;
+      }
+      return true;
+    });
+  }, [activeTab, categoryFilter, groupedNotifications]);
 
-    return groupedNotifications;
-  }, [activeTab, groupedNotifications]);
+  const {
+    page,
+    setPage,
+    totalPages,
+    totalItems,
+    pageSize,
+    paginatedItems: paginatedNotifications,
+  } = usePagination(
+    filteredNotifications,
+    10,
+    `${activeTab}|${categoryFilter}`
+  );
 
-  const unreadGroups = groupedNotifications.filter((group) =>
-    group.items.some((item) => !item.isRead)
-  ).length;
+  const { todayList, earlierList } = useMemo(() => {
+    const today = [];
+    const earlier = [];
+    paginatedNotifications.forEach((group) => {
+      if (isToday(group.latestNotification?.createdAt)) {
+        today.push(group);
+      } else {
+        earlier.push(group);
+      }
+    });
+    return { todayList: today, earlierList: earlier };
+  }, [paginatedNotifications]);
 
   const markAllRead = async () => {
     if (unreadCount === 0) return;
-
     try {
       setProcessingId("all-read");
-
+      setError("");
       await api.patch("/notifications/read-all");
-
       setNotifications((current) =>
         current.map((item) => ({ ...item, isRead: true }))
       );
-
       setUnreadCount(0);
     } catch (err) {
-      console.error("Unable to mark notifications as read:", err);
-      setError("Unable to update notifications. Please try again.");
+      setError("Unable to mark notifications as read.");
     } finally {
       setProcessingId(null);
     }
@@ -182,70 +134,45 @@ function Notifications() {
 
   const markGroupRead = async (group) => {
     const unreadItems = group.items.filter((item) => !item.isRead);
-
     if (!unreadItems.length) return;
 
     await Promise.all(
-      unreadItems.map((item) =>
-        api.patch(`/notifications/${item._id}/read`)
-      )
+      unreadItems.map((item) => api.patch(`/notifications/${item._id}/read`))
     );
-
     const unreadIds = new Set(unreadItems.map((item) => item._id));
-
     setNotifications((current) =>
       current.map((item) =>
         unreadIds.has(item._id) ? { ...item, isRead: true } : item
       )
     );
-
-    setUnreadCount((current) =>
-      Math.max(0, current - unreadItems.length)
-    );
+    setUnreadCount((current) => Math.max(0, current - unreadItems.length));
   };
 
   const openNotification = async (group) => {
     try {
       await markGroupRead(group);
     } catch (err) {
-      console.error("Unable to mark notification as read:", err);
+      console.error("Mark read failed:", err);
     }
-
-    const notification = group.latestNotification;
-    const destination =
-      notification?.link?.startsWith("/") ? notification.link : "/";
-
-    navigate(destination);
+    const link = group.latestNotification?.link;
+    navigate(link && link.startsWith("/") ? link : "/");
   };
 
   const deleteGroup = async (group) => {
     try {
       setProcessingId(group.id);
-
+      setError("");
       await Promise.all(
-        group.items.map((item) =>
-          api.delete(`/notifications/${item._id}`)
-        )
+        group.items.map((item) => api.delete(`/notifications/${item._id}`))
       );
-
-      const deletedIds = new Set(
-        group.items.map((item) => item._id)
-      );
-
+      const deletedIds = new Set(group.items.map((item) => item._id));
       setNotifications((current) =>
         current.filter((item) => !deletedIds.has(item._id))
       );
-
-      const deletedUnread = group.items.filter(
-        (item) => !item.isRead
-      ).length;
-
-      setUnreadCount((current) =>
-        Math.max(0, current - deletedUnread)
-      );
+      const deletedUnread = group.items.filter((item) => !item.isRead).length;
+      setUnreadCount((current) => Math.max(0, current - deletedUnread));
     } catch (err) {
-      console.error("Unable to delete notification:", err);
-      setError("Unable to delete this notification. Please try again.");
+      setError("Unable to delete notification.");
       await loadNotifications();
     } finally {
       setProcessingId(null);
@@ -254,274 +181,269 @@ function Notifications() {
 
   const deleteAll = async () => {
     if (!notifications.length) return;
-
-    const confirmed = window.confirm(
-      "Are you sure you want to delete all notifications?"
-    );
-
-    if (!confirmed) return;
+    if (!window.confirm("Clear all notifications?")) return;
 
     try {
       setProcessingId("delete-all");
-
+      setError("");
       await api.delete("/notifications");
-
       setNotifications([]);
       setUnreadCount(0);
     } catch (err) {
-      console.error("Unable to delete notifications:", err);
-      setError("Unable to clear notifications. Please try again.");
+      setError("Unable to clear notifications.");
       await loadNotifications();
     } finally {
       setProcessingId(null);
     }
   };
 
+  const renderGroupRow = (group) => {
+    const latest = group.latestNotification;
+    const unreadItems = group.items.filter((i) => !i.isRead).length;
+    const isUnread = unreadItems > 0;
+    const meta = getNotificationMeta(group);
+    const title =
+      group.type === "student_group"
+        ? group.student?.name || "Student Message"
+        : latest.title || "Notification";
+
+    return (
+      <article
+        key={group.id}
+        className={`notif-row ${isUnread ? "is-unread" : ""}`}
+      >
+        <button
+          type="button"
+          className="notif-row-main"
+          onClick={() => openNotification(group)}
+        >
+          <NotificationTypeIcon
+            type={group.type === "student_group" ? "new_message" : latest.type}
+            tone={meta.tone}
+            size={18}
+          />
+
+          <div className="notif-row-content">
+            <div className="notif-row-head">
+              <strong className="notif-row-title">{title}</strong>
+              {isUnread && <span className="notif-new-pill">NEW</span>}
+              <span className={`notif-cat-badge tone-${meta.tone}`}>
+                {meta.label}
+              </span>
+              <span className="notif-row-time">
+                {formatNotifTime(latest.createdAt, true)}
+              </span>
+            </div>
+
+            <p className="notif-row-message">{latest.message}</p>
+
+            {group.type === "student_group" && group.items.length > 1 && (
+              <span className="notif-row-sub">
+                {group.items.length} messages in conversation
+              </span>
+            )}
+          </div>
+        </button>
+
+        <div className="notif-row-actions">
+          {isUnread && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => markGroupRead(group)}
+            >
+              Mark read
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="icon-btn icon-btn-subtle"
+            aria-label={`Delete notification: ${title}`}
+            disabled={processingId === group.id}
+            onClick={() => deleteGroup(group)}
+          >
+            <TrashIcon size={16} />
+          </button>
+        </div>
+      </article>
+    );
+  };
+
   return (
-    <main className="page notifications-page">
-      <div className="notifications-heading">
+    <div className="page-stack">
+      <div className="page-header">
         <div>
-          <span className="eyebrow-plain">Your updates</span>
-          <h2>Notifications</h2>
+          <span className="page-eyebrow">Updates & Alerts</span>
+          <h2>Notification Center</h2>
           <p className="page-subtitle">
-            Stay updated with messages and activities in the research archive.
+            Stay on top of paper approvals, review notes, messages, and colloquium schedules.
           </p>
         </div>
 
-        <div className="notifications-heading-count">
-          <span className="notifications-count-number">
-            {unreadCount}
-          </span>
-          <span>Unread</span>
+        <div className="page-actions">
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={markAllRead}
+              disabled={processingId === "all-read"}
+            >
+              {processingId === "all-read" ? "Updating..." : "Mark all as read"}
+            </button>
+          )}
+
+          {notifications.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-danger-outline btn-sm"
+              onClick={deleteAll}
+              disabled={processingId === "delete-all"}
+            >
+              {processingId === "delete-all" ? "Clearing..." : "Clear all"}
+            </button>
+          )}
         </div>
       </div>
 
-      {error && (
-        <div className="notifications-error" role="alert">
-          <span>{error}</span>
-          <button type="button" onClick={loadNotifications}>
-            Try again
+      {/* High-visibility Unread Spotlight */}
+      {unreadCount > 0 && (
+        <div className="notif-spotlight" role="status">
+          <div className="notif-spotlight-left">
+            <span className="notif-pulse-dot" aria-hidden="true" />
+            <div>
+              <strong>
+                {unreadCount} Unread Notification{unreadCount === 1 ? "" : "s"}
+              </strong>
+              <span>
+                Highlighted in blue below with a NEW badge so you can spot them immediately.
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setActiveTab("unread")}
+          >
+            Focus Unread ({unreadGroups})
           </button>
         </div>
       )}
 
-      <section className="notifications-panel">
-        <div className="notifications-toolbar">
-          <div className="notifications-tabs" role="tablist" aria-label="Notification filters">
+      {error && (
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="btn-link"
+            onClick={loadNotifications}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Filter & Category Controls */}
+      <section className="panel" style={{ padding: 0, overflow: "hidden" }}>
+        <div className="notif-toolbar">
+          <div className="tabs-bar" role="tablist" aria-label="Notification filters">
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "all"}
-              className={activeTab === "all" ? "active" : ""}
+              className={`tab-btn ${activeTab === "all" ? "is-active" : ""}`}
               onClick={() => setActiveTab("all")}
             >
-              All
-              <span>{groupedNotifications.length}</span>
+              All ({groupedNotifications.length})
             </button>
-
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "unread"}
-              className={activeTab === "unread" ? "active" : ""}
+              className={`tab-btn ${activeTab === "unread" ? "is-active" : ""}`}
               onClick={() => setActiveTab("unread")}
             >
-              Unread
-              <span>{unreadGroups}</span>
+              Unread ({unreadGroups})
             </button>
-
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "read"}
-              className={activeTab === "read" ? "active" : ""}
+              className={`tab-btn ${activeTab === "read" ? "is-active" : ""}`}
               onClick={() => setActiveTab("read")}
             >
-              Read
+              Read ({readGroups})
             </button>
           </div>
 
-          <div className="notifications-actions">
-            {unreadCount > 0 && (
+          <div className="notif-cat-filters">
+            {[
+              { key: "all", label: "All Types" },
+              { key: "papers", label: "Papers" },
+              { key: "messages", label: "Messages" },
+              { key: "colloquium", label: "Colloquium" },
+            ].map((cat) => (
               <button
+                key={cat.key}
                 type="button"
-                className="notifications-mark-read"
-                onClick={markAllRead}
-                disabled={processingId === "all-read"}
+                className={`notif-cat-chip ${
+                  categoryFilter === cat.key ? "is-active" : ""
+                }`}
+                onClick={() => setCategoryFilter(cat.key)}
               >
-                {processingId === "all-read"
-                  ? "Updating..."
-                  : "Mark all as read"}
+                {cat.label}
               </button>
-            )}
-
-            {notifications.length > 0 && (
-              <button
-                type="button"
-                className="notifications-clear"
-                onClick={deleteAll}
-                disabled={processingId === "delete-all"}
-              >
-                {processingId === "delete-all"
-                  ? "Clearing..."
-                  : "Clear all"}
-              </button>
-            )}
+            ))}
           </div>
         </div>
 
         {loading ? (
-          <div className="notifications-state">
-            <span className="notifications-spinner" />
-            <strong>Loading notifications</strong>
-            <p>Please wait while we get your latest updates.</p>
+          <div style={{ padding: 28, textAlign: "center" }}>
+            <p className="field-hint">Loading notifications...</p>
           </div>
         ) : filteredNotifications.length === 0 ? (
-          <div className="notifications-state">
-            <div className="notifications-empty-icon">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M10 21h4"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-
-            <strong>
+          <div className="empty-box" style={{ border: "none" }}>
+            <h3>
               {activeTab === "unread"
-                ? "You're all caught up!"
+                ? "You're all caught up"
                 : activeTab === "read"
-                  ? "No read notifications yet"
-                  : "No notifications yet"}
-            </strong>
-
+                ? "No read notifications"
+                : "No notifications match this filter"}
+            </h3>
             <p>
               {activeTab === "unread"
-                ? "You don't have any unread updates right now."
-                : "New updates will appear here when they're available."}
+                ? "You have no unread notifications right now."
+                : "New archive updates, review decisions, and replies will appear here."}
             </p>
           </div>
         ) : (
-          <div className="notifications-list">
-            {filteredNotifications.map((group) => {
-              const latest = group.latestNotification;
-              const groupUnread = group.items.filter(
-                (item) => !item.isRead
-              ).length;
-              const isUnread = groupUnread > 0;
-              const isBusy = processingId === group.id;
-              const title = getNotificationTitle(group);
+          <div>
+            {todayList.length > 0 && (
+              <div>
+                <div className="notif-section-bar">Today</div>
+                {todayList.map(renderGroupRow)}
+              </div>
+            )}
 
-              return (
-                <article
-                  className={`notifications-card ${isUnread ? "is-unread" : ""}`}
-                  key={group.id}
-                >
-                  <button
-                    type="button"
-                    className="notifications-card-main"
-                    onClick={() => openNotification(group)}
-                  >
-                    <span className={`notifications-type-icon ${
-                      group.type === "student_group"
-                        ? "message"
-                        : latest.type === "new_paper"
-                          ? "research"
-                          : "general"
-                    }`}>
-                      {group.type === "student_group" ? (
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <path
-                            d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.5A2.5 2.5 0 0 1 4 13V5.5Z"
-                            stroke="currentColor"
-                            strokeWidth="1.7"
-                            strokeLinejoin="round"
-                          />
-                          <path
-                            d="M8 8h8M8 11.5h5"
-                            stroke="currentColor"
-                            strokeWidth="1.7"
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                      ) : (
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <path
-                            d="M5 19V5m0 14h14M8 15l3-4 3 2 4-6"
-                            stroke="currentColor"
-                            strokeWidth="1.7"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      )}
-                    </span>
-
-                    <span className="notifications-card-content">
-                      <span className="notifications-card-topline">
-                        <strong>{title}</strong>
-                        {isUnread && <span className="notifications-unread-dot" />}
-                      </span>
-
-                      <span className="notifications-card-message">
-                        {latest.message || "You have a new update."}
-                      </span>
-
-                      {group.type === "student_group" && (
-                        <span className="notifications-message-count">
-                          {groupUnread > 0
-                            ? `${groupUnread} unread ${
-                                groupUnread === 1 ? "message" : "messages"
-                              }`
-                            : `${group.items.length} ${
-                                group.items.length === 1 ? "message" : "messages"
-                              }`}
-                        </span>
-                      )}
-
-                      {latest.type === "related_research" &&
-                        latest.paper?.title && (
-                          <span className="notifications-related-paper">
-                            Research: {latest.paper.title}
-                          </span>
-                        )}
-
-                      <span className="notifications-card-meta">
-                        <span>{getNotificationTypeLabel(group)}</span>
-                        <span className="notifications-meta-dot">·</span>
-                        <time dateTime={latest.createdAt}>
-                          {formatDate(latest.createdAt)}
-                        </time>
-                      </span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="notifications-delete"
-                    aria-label={`Delete notification from ${title}`}
-                    title="Delete notification"
-                    disabled={isBusy}
-                    onClick={() => deleteGroup(group)}
-                  >
-                    {isBusy ? "…" : "×"}
-                  </button>
-                </article>
-              );
-            })}
+            {earlierList.length > 0 && (
+              <div>
+                <div className="notif-section-bar">Earlier</div>
+                {earlierList.map(renderGroupRow)}
+              </div>
+            )}
           </div>
         )}
       </section>
-    </main>
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        itemLabel="notifications"
+      />
+    </div>
   );
 }
 

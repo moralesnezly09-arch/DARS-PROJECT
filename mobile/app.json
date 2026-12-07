@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "DARS — ZPPSU CICS",
+    "slug": "dars-cics",
+    "scheme": "dars-cics",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#15273A"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.zppsu.darscics",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Allow DARS to select your profile picture and approval sheet images."
+      }
+    },
+    "android": {
+      "package": "com.zppsu.darscics",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#223342",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "./plugins/withCleartextTraffic"
+    ]
+  }
+}

@@ -13,6 +13,11 @@ const signupVerificationSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    program: {
+      type: String,
+      required: true,
+      enum: ["BSIT", "BSIS"],
+    },
     email: {
       type: String,
       required: true,

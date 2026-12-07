@@ -1,16 +1,11 @@
-
 import { useEffect, useState } from "react";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
+import { EditIcon } from "./Icons";
 
-// Display saved content as headings and paragraphs.
 function renderBody(text) {
   if (!text) {
-    return (
-      <p className="content-paragraph">
-        No content has been added yet.
-      </p>
-    );
+    return <p>No content has been added yet.</p>;
   }
 
   return text
@@ -24,24 +19,14 @@ function renderBody(text) {
         !block.endsWith(".");
 
       return isHeading ? (
-        <h3 className="content-heading" key={index}>
-          {block}
-        </h3>
+        <h3 key={index}>{block}</h3>
       ) : (
-        <p className="content-paragraph" key={index}>
-          {block}
-        </p>
+        <p key={index}>{block}</p>
       );
     });
 }
 
-function EditableContentPage({
-  contentKey,
-  eyebrow,
-  title,
-  subtitle,
-  pageClassName = "",
-}) {
+function EditableContentPage({ contentKey, eyebrow, title, subtitle }) {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
 
@@ -57,12 +42,10 @@ function EditableContentPage({
     const fetchContent = async () => {
       setLoading(true);
       setError("");
-
       try {
         const response = await api.get(`/content/${contentKey}`);
         setBody(response.data.body || "");
       } catch (err) {
-        console.error("Fetch content error:", err);
         setError("Failed to load this page. Please try again.");
       } finally {
         setLoading(false);
@@ -72,39 +55,18 @@ function EditableContentPage({
     fetchContent();
   }, [contentKey]);
 
-  const startEditing = () => {
-    setDraft(body);
-    setMessage("");
-    setError("");
-    setEditing(true);
-  };
-
-  const cancelEditing = () => {
-    setDraft(body);
-    setEditing(false);
-    setError("");
-    setMessage("");
-  };
-
   const handleSave = async () => {
     setSaving(true);
     setError("");
     setMessage("");
-
     try {
-      const response = await api.put(`/content/${contentKey}`, {
-        body: draft,
-      });
-
+      const response = await api.put(`/content/${contentKey}`, { body: draft });
       setBody(response.data.content.body);
       setEditing(false);
-      setMessage("Changes saved successfully. Everyone can now see the updated content.");
+      setMessage("Changes saved successfully.");
     } catch (err) {
-      console.error("Save content error:", err);
-
       setError(
-        err.response?.data?.message ||
-          "Could not save your changes. Please try again."
+        err.response?.data?.message || "Could not save your changes."
       );
     } finally {
       setSaving(false);
@@ -113,95 +75,80 @@ function EditableContentPage({
 
   if (loading) {
     return (
-      <div className={`page editable-content-page ${pageClassName}`}>
-        <p className="hint-text">Loading page content...</p>
+      <div className="panel">
+        <p className="field-hint">Loading content...</p>
       </div>
     );
   }
 
   return (
-    <div className={`page editable-content-page ${pageClassName}`}>
-      {/* PAGE HEADER */}
-      <div className="page-heading editable-page-heading">
-        <span className="eyebrow-plain">{eyebrow}</span>
+    <div className="page-stack">
+      <div className="page-header">
+        <div>
+          <span className="page-eyebrow">{eyebrow}</span>
+          <h2>{title}</h2>
+          {subtitle && <p className="page-subtitle">{subtitle}</p>}
+        </div>
 
-        <h2>{title}</h2>
-
-        {subtitle && (
-          <p className="page-subtitle">{subtitle}</p>
+        {isAdmin && !editing && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              setDraft(body);
+              setMessage("");
+              setError("");
+              setEditing(true);
+            }}
+          >
+            <EditIcon size={15} />
+            <span>Edit Page</span>
+          </button>
         )}
       </div>
 
-      {/* ADMIN TOOLBAR */}
-      {isAdmin && !editing && (
-        <div className="content-toolbar">
-          <button
-            type="button"
-            className="content-edit"
-            onClick={startEditing}
-          >
-            Edit this page
-          </button>
+      {message && (
+        <div className="alert alert-success" role="status">
+          <span>{message}</span>
         </div>
       )}
 
-      {/* NOTIFICATIONS */}
-      {message && (
-        <p className="success-message" role="status">
-          {message}
-        </p>
-      )}
-
       {error && (
-        <p className="error-message" role="alert">
-          {error}
-        </p>
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
+        </div>
       )}
 
-      {/* MAIN CONTENT */}
-      <section className="panel editable-content-panel">
+      <section className="panel">
         {editing ? (
-          <div className="content-edit-wrapper">
-            <div className="content-edit-intro">
-              <span className="content-section-label">
-                PAGE EDITOR
-              </span>
-
-              <h3>Edit {title}</h3>
-
-              <p>
-                Update the information below. Your changes will be
-                displayed to everyone after saving.
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div className="field">
+              <label htmlFor="content-editor">Page Content</label>
+              <textarea
+                id="content-editor"
+                className="textarea"
+                rows={16}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <p className="field-hint">
+                Separate sections with a blank line. Short lines without a period become headings.
               </p>
             </div>
-
-            <textarea
-              className="content-editor"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={18}
-              placeholder="Enter page content here..."
-            />
-
-            <p className="field-hint">
-              Tip: Put a blank line between sections. A short line
-              without a period at the end will appear as a heading.
-            </p>
 
             <div className="form-actions">
               <button
                 type="button"
-                className="content-save"
+                className="btn btn-primary"
                 onClick={handleSave}
                 disabled={saving}
               >
-                {saving ? "Saving..." : "Save changes"}
+                {saving ? "Saving..." : "Save Changes"}
               </button>
-
               <button
                 type="button"
-                className="button-secondary"
-                onClick={cancelEditing}
+                className="btn btn-secondary"
+                onClick={() => setEditing(false)}
                 disabled={saving}
               >
                 Cancel
@@ -209,9 +156,7 @@ function EditableContentPage({
             </div>
           </div>
         ) : (
-          <div className="editable-content-body">
-            {renderBody(body)}
-          </div>
+          <div className="content-body">{renderBody(body)}</div>
         )}
       </section>
     </div>

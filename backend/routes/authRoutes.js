@@ -6,17 +6,18 @@ const crypto = require("crypto");
 
 const User = require("../models/User");
 const SignupVerification = require("../models/SignupVerification");
+const {
+  isCicsProgram,
+  normalizeProgram,
+} = require("../constants/academic");
 
 const {
   isMailConfigured,
   sendMail,
-  verifyMailer,
   explainMailError,
 } = require("../utils/mailer");
 
 const router = express.Router();
-
-verifyMailer();
 
 const OTP_EXPIRY_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
@@ -109,8 +110,13 @@ function publicUser(user) {
     name: user.name,
     email: user.email,
     role: user.role,
+    college: user.college || "CICS",
     year: user.year,
     program: user.program,
+    contactNumber: user.contactNumber || "",
+    academicRank: user.academicRank || "",
+    birthday: user.birthday || "",
+    isAuthorizedReviewer: Boolean(user.isAuthorizedReviewer),
     profilePicture: user.profilePicture,
   };
 }
@@ -134,7 +140,7 @@ Your verification code is: ${otp}
 This code expires in 10 minutes. Do not share this code with anyone.`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#333;">
-        <h2 style="color:#7a1e2b;">DARS - ZPPSU Research Archive</h2>
+        <h2 style="color:#7a1e2b;">DARS - CICS Research Archive</h2>
         <h3>Complete Your Registration</h3>
         <p>Hello ${name},</p>
         <p>Use this verification code to complete your DARS student registration.</p>
@@ -170,15 +176,23 @@ function handleMailError(error, res) {
 router.post("/register", async (req, res) => {
   try {
     const { studentId, name, email, password } = req.body;
+    const program = normalizeProgram(req.body.program);
 
     if (
       !studentId?.trim() ||
       !name?.trim() ||
       !email?.trim() ||
+      !program ||
       !password
     ) {
       return res.status(400).json({
         message: "Please complete all required fields.",
+      });
+    }
+
+    if (!isCicsProgram(program)) {
+      return res.status(400).json({
+        message: "Please select a valid CICS program: BSIT or BSIS.",
       });
     }
 
@@ -227,6 +241,7 @@ router.post("/register", async (req, res) => {
       studentId: normalizedStudentId,
       name: name.trim(),
       email: normalizedEmail,
+      program,
       passwordHash,
       challengeHash,
       otpHash: hashOTP(otp),
@@ -347,6 +362,7 @@ router.post("/signup/verify", async (req, res) => {
       studentId: verification.studentId,
       name: verification.name,
       email: verification.email,
+      program: verification.program,
       password: verification.passwordHash,
       role: "student",
     });
@@ -447,8 +463,86 @@ router.post("/signup/resend", async (req, res) => {
 });
 
 /* =========================================
+   FACULTY ACCOUNT REGISTRATION
+   POST /api/auth/register-faculty
+========================================= */
+
+router.post("/register-faculty", async (req, res) => {
+  try {
+    const {
+      name,
+      email,
+      contactNumber,
+      academicRank,
+      birthday,
+      program,
+      password,
+    } = req.body;
+
+    if (
+      !name?.trim() ||
+      !email?.trim() ||
+      !contactNumber?.trim() ||
+      !academicRank?.trim() ||
+      !birthday?.trim() ||
+      !password
+    ) {
+      return res.status(400).json({
+        message:
+          "Please fill in name, email, contact number, academic rank, birthday, and password.",
+      });
+    }
+
+    if (String(password).length < 8) {
+      return res.status(400).json({
+        message: "Password must be at least 8 characters long.",
+      });
+    }
+
+    const normalizedEmail = normalizeEmail(email);
+    const existing = await User.findOne({
+      email: emailMatcher(normalizedEmail),
+    });
+
+    if (existing) {
+      return res.status(409).json({
+        message: "An account with this email already exists.",
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const normalizedProgram = program ? normalizeProgram(program) : "CICS";
+
+    const faculty = await User.create({
+      name: name.trim(),
+      email: normalizedEmail,
+      contactNumber: contactNumber.trim(),
+      academicRank: academicRank.trim(),
+      birthday: birthday.trim(),
+      college: "CICS",
+      program: isCicsProgram(normalizedProgram) ? normalizedProgram : "CICS",
+      password: passwordHash,
+      role: "faculty",
+      isAuthorizedReviewer: false,
+    });
+
+    return res.status(201).json({
+      message:
+        "Faculty account created. An administrator can authorize reviewer approval privileges.",
+      token: generateToken(faculty),
+      user: publicUser(faculty),
+    });
+  } catch (error) {
+    console.error("Faculty registration error:", error);
+    return res.status(500).json({
+      message: "Unable to create faculty account. Please try again.",
+    });
+  }
+});
+
+/* =========================================
    LOGIN - DIRECT EMAIL AND PASSWORD
-   BOTH STUDENT AND ADMIN
+   STUDENT, FACULTY, AND ADMIN
 ========================================= */
 
 router.post("/login", async (req, res) => {
@@ -498,7 +592,6 @@ router.post("/login", async (req, res) => {
 
 /* =========================================
    FORGOT PASSWORD
-   EXISTING PROCESS - KEPT SEPARATE
 ========================================= */
 
 router.post("/forgot-password", async (req, res) => {

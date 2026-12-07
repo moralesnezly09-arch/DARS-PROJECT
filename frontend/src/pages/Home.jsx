@@ -1,546 +1,272 @@
-
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
-
-const StarIcon = ({ filled }) => (
-  <svg
-    width="19"
-    height="19"
-    viewBox="0 0 20 20"
-    fill={filled ? "#c9a227" : "none"}
-  >
-    <path
-      d="M10 1.8l2.47 5.4 5.73.6-4.3 3.94 1.2 5.66L10 14.7l-5.1 2.7 1.2-5.66-4.3-3.94 5.73-.6L10 1.8z"
-      stroke="#c9a227"
-      strokeWidth="1.3"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-const SearchIcon = () => (
-  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-    <circle
-      cx="9"
-      cy="9"
-      r="6.5"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    />
-    <path
-      d="M14 14L18 18"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const FilterIcon = () => (
-  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-    <path
-      d="M3 5h14M5.5 10h9M8 15h4"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-  </svg>
-);
+import { useAuth } from "../context/AuthContext";
+import PaperCard from "../components/PaperCard";
+import {
+  BookmarkIcon,
+  CategoriesIcon,
+  PapersIcon,
+  PlusIcon,
+  SearchIcon,
+} from "../components/Icons";
 
 function Home() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
-  const courseFilter = searchParams.get("course") || "";
-
-  const [papers, setPapers] = useState([]);
-  const [categories, setCategories] = useState([]);
-
-  const [searchTerm, setSearchTerm] = useState("");
-  const [year, setYear] = useState("");
-  const [selectedCourse, setSelectedCourse] = useState(courseFilter);
-  const [sort, setSort] = useState("newest");
-
+  const [searchInput, setSearchInput] = useState("");
+  const [recentPapers, setRecentPapers] = useState([]);
+  const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [searchHistory, setSearchHistory] = useState([]);
-
-  const [showFilters, setShowFilters] = useState(false);
+  const [bookmarkCount, setBookmarkCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchPapers = async (filters = {}) => {
-    setLoading(true);
-    setError("");
-
-    const searchValue =
-      filters.search !== undefined ? filters.search : searchTerm;
-
-    const yearValue =
-      filters.year !== undefined ? filters.year : year;
-
-    const courseValue =
-      filters.course !== undefined ? filters.course : selectedCourse;
-
-    const sortValue =
-      filters.sort !== undefined ? filters.sort : sort;
-
-    try {
-      const response = await api.get("/papers", {
-        params: {
-          search: searchValue || undefined,
-          year: yearValue || undefined,
-          course: courseValue || undefined,
-          sort: sortValue || "newest",
-        },
-      });
-
-      setPapers(response.data);
-    } catch (err) {
-      console.error("Fetch papers error:", err);
-      setError("Failed to load papers. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchCategories = async () => {
-    try {
-      const response = await api.get("/papers/categories/list");
-      setCategories(response.data);
-    } catch (err) {
-      console.error("Fetch categories error:", err);
-    }
-  };
-
-  const fetchHistory = async () => {
-    try {
-      const response = await api.get("/users/search-history");
-      setSearchHistory(response.data);
-    } catch (err) {
-      console.error("Search history error:", err);
-    }
-  };
-
   useEffect(() => {
-    setSelectedCourse(courseFilter);
-    fetchPapers({ course: courseFilter });
-  }, [courseFilter]);
+    let mounted = true;
 
-  useEffect(() => {
-    fetchCategories();
-    fetchHistory();
+    const loadDashboard = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const [papersRes, viewedRes, historyRes, bookmarksRes] =
+          await Promise.allSettled([
+            api.get("/papers", { params: { sort: "newest" } }),
+            api.get("/papers/recently-viewed"),
+            api.get("/users/search-history"),
+            api.get("/bookmarks"),
+          ]);
+
+        if (!mounted) return;
+
+        if (papersRes.status === "fulfilled") {
+          setRecentPapers((papersRes.value.data || []).slice(0, 4));
+        } else {
+          setError("Unable to load research papers.");
+        }
+
+        if (viewedRes.status === "fulfilled") {
+          setRecentlyViewed((viewedRes.value.data || []).slice(0, 3));
+        }
+
+        if (historyRes.status === "fulfilled") {
+          setSearchHistory(historyRes.value.data || []);
+        }
+
+        if (bookmarksRes.status === "fulfilled") {
+          setBookmarkCount((bookmarksRes.value.data || []).length);
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    loadDashboard();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
-
-    await fetchPapers({
-      search: searchTerm,
-      year,
-      course: selectedCourse,
-      sort,
-    });
-
-    fetchHistory();
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    const query = searchInput.trim();
+    navigate(query ? `/papers?search=${encodeURIComponent(query)}` : "/papers");
   };
 
-  const handleSortChange = (e) => {
-    const value = e.target.value;
-
-    setSort(value);
-
-    fetchPapers({
-      search: searchTerm,
-      year,
-      course: selectedCourse,
-      sort: value,
-    });
-  };
-
-  const handleHistoryClick = async (term) => {
-    setSearchTerm(term);
-
-    await fetchPapers({
-      search: term,
-      year,
-      course: selectedCourse,
-      sort,
-    });
-
-    fetchHistory();
-  };
-
-  const handleClearHistory = async () => {
-    try {
-      await api.delete("/users/search-history");
-      setSearchHistory([]);
-    } catch (err) {
-      console.error("Clear search history error:", err);
-      alert("Could not clear search history.");
-    }
-  };
-
-  const handleApplyFilters = async () => {
-    setSearchParams(
-      selectedCourse ? { course: selectedCourse } : {}
-    );
-
-    await fetchPapers({
-      search: searchTerm,
-      year,
-      course: selectedCourse,
-      sort,
-    });
-
-    setShowFilters(false);
-  };
-
-  const handleClearFilters = async () => {
-    setSearchTerm("");
-    setYear("");
-    setSelectedCourse("");
-    setSort("newest");
-    setSearchParams({});
-    setShowFilters(false);
-
-    await fetchPapers({
-      search: "",
-      year: "",
-      course: "",
-      sort: "newest",
-    });
-  };
-
-  const toggleBookmark = async (e, paperId) => {
-    e.preventDefault();
-    e.stopPropagation();
-
+  const handleToggleBookmark = async (paperId) => {
     try {
       const response = await api.post(`/bookmarks/${paperId}`);
+      const nextFlag = Boolean(response.data.isBookmarked);
 
-      setPapers((prev) =>
-        prev.map((paper) =>
-          paper._id === paperId
-            ? {
-                ...paper,
-                isBookmarked: response.data.isBookmarked,
-              }
-            : paper
+      setRecentPapers((items) =>
+        items.map((item) =>
+          item._id === paperId ? { ...item, isBookmarked: nextFlag } : item
         )
       );
+      setBookmarkCount((count) => Math.max(0, count + (nextFlag ? 1 : -1)));
     } catch (err) {
-      console.error("Bookmark error:", err);
-      alert("Could not update bookmark. Please try again.");
+      window.alert(
+        err.response?.data?.message || "Could not update bookmark."
+      );
     }
   };
 
-  const activeFilterCount = [
-    year !== "",
-    selectedCourse !== "",
-  ].filter(Boolean).length;
-
-  const hasActiveFilters =
-    searchTerm.trim() !== "" ||
-    year !== "" ||
-    selectedCourse !== "" ||
-    sort !== "newest";
+  const firstName = user?.name?.trim()?.split(" ")[0] || "Student";
 
   return (
-    <div className="page home-page">
-      <div className="page-heading home-page-heading">
-        <span className="eyebrow-plain">ARCHIVE</span>
-        <h2>Research Papers</h2>
-        <p className="page-subtitle">
-          Browse approved capstone and thesis papers submitted by previous
-          students.
-        </p>
-      </div>
-
-      {/* SEARCH */}
-      <section className="home-search-section">
-        <form className="home-search-form" onSubmit={handleSearch}>
-          <div className="home-search-field">
-            <label htmlFor="home-search-input">SEARCH USING</label>
-
-            <div className="home-search-input-row">
-              <input
-                id="home-search-input"
-                type="search"
-                placeholder="Title, author, or keyword..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-
-              <button
-                type="submit"
-                className="home-search-button"
-                aria-label="Search research papers"
-                title="Search"
-              >
-                <SearchIcon />
-              </button>
-            </div>
+    <div className="page-stack">
+      {/* 1. Welcome & Search */}
+      <section className="hero-banner">
+        <div className="hero-banner-top">
+          <div>
+            <span className="hero-eyebrow">CICS Research Archive</span>
+            <h2>Welcome, {firstName}</h2>
+            <p>
+              Search approved BSIT and BSIS student research papers or submit your own study.
+            </p>
           </div>
-        </form>
-
-        {/* SORT AND FILTER CONTROLS */}
-        <div className="home-controls-row">
-          <div className="home-sort-control">
-            <label htmlFor="home-sort-select">SORT BY:</label>
-
-            <select
-              id="home-sort-select"
-              value={sort}
-              onChange={handleSortChange}
-              aria-label="Sort research papers"
-            >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-              <option value="title-asc">Title A–Z</option>
-              <option value="title-desc">Title Z–A</option>
-            </select>
-          </div>
-
-          <button
-            type="button"
-            className={`home-filter-button ${
-              showFilters ? "active" : ""
-            }`}
-            onClick={() => setShowFilters((prev) => !prev)}
-          >
-            <FilterIcon />
-            <span>Filters</span>
-
-            {activeFilterCount > 0 && (
-              <span className="home-filter-count">
-                {activeFilterCount}
-              </span>
+          <div className="page-actions">
+            {user?.program && (
+              <span className="badge badge-maroon">{user.program}</span>
             )}
-          </button>
-
-          {hasActiveFilters && (
-            <button
-              type="button"
-              className="home-clear-button"
-              onClick={handleClearFilters}
-            >
-              Clear
-            </button>
-          )}
+            <Link to="/submit-paper" className="btn btn-primary btn-sm">
+              Submit Paper
+            </Link>
+            <Link to="/my-submissions" className="btn btn-secondary btn-sm">
+              My Submissions
+            </Link>
+          </div>
         </div>
 
-        {/* FILTER PANEL */}
-        {showFilters && (
-          <>
-            <button
-              type="button"
-              className="home-filter-backdrop"
-              aria-label="Close filters"
-              onClick={() => setShowFilters(false)}
+        <form className="hero-search-form" onSubmit={handleSearchSubmit}>
+          <div className="hero-search-input-wrap">
+            <SearchIcon size={18} />
+            <input
+              type="search"
+              className="hero-search-input"
+              placeholder="Search research title, author, or keyword..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              aria-label="Search research papers"
             />
-
-            <div className="home-filter-panel">
-              <div className="home-filter-heading">
-                <div>
-                  <span>REFINE RESULTS</span>
-                  <h3>Filter Research Papers</h3>
-                </div>
-
-                <button
-                  type="button"
-                  className="home-filter-close"
-                  onClick={() => setShowFilters(false)}
-                  aria-label="Close filters"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className="home-filter-fields">
-                <div className="home-filter-field">
-                  <label htmlFor="home-year-filter">Year</label>
-                  <input
-                    id="home-year-filter"
-                    type="number"
-                    min="1900"
-                    max={new Date().getFullYear() + 1}
-                    placeholder="All years"
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                  />
-                </div>
-
-                <div className="home-filter-field">
-                  <label htmlFor="home-course-filter">Program</label>
-                  <select
-                    id="home-course-filter"
-                    value={selectedCourse}
-                    onChange={(e) =>
-                      setSelectedCourse(e.target.value)
-                    }
-                  >
-                    <option value="">All Programs</option>
-
-                    {categories.map((category) => (
-                      <option
-                        key={category.course}
-                        value={category.course}
-                      >
-                        {category.course} ({category.count})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="home-filter-actions">
-                <button
-                  type="button"
-                  className="home-filter-reset"
-                  onClick={() => {
-                    setYear("");
-                    setSelectedCourse("");
-                  }}
-                >
-                  Reset Filters
-                </button>
-
-                <button
-                  type="button"
-                  className="home-filter-apply"
-                  onClick={handleApplyFilters}
-                >
-                  Apply Filters
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </section>
-
-      {/* SEARCH HISTORY */}
-      {searchHistory.length > 0 && (
-        <div className="home-search-history">
-          <div className="home-history-heading">
-            <span>RECENT SEARCHES</span>
-
-            <button
-              type="button"
-              onClick={handleClearHistory}
-            >
-              Clear history
-            </button>
           </div>
+          <button type="submit" className="hero-search-btn">
+            Search
+          </button>
+        </form>
 
-          <div className="home-history-list">
-            {searchHistory.map((term) => (
+        {searchHistory.length > 0 && (
+          <div className="chip-row" style={{ alignItems: "center" }}>
+            <span className="field-hint">Recent:</span>
+            {searchHistory.slice(0, 5).map((term) => (
               <button
                 key={term}
                 type="button"
-                className="home-history-chip"
-                onClick={() => handleHistoryClick(term)}
+                className="chip-btn"
+                onClick={() =>
+                  navigate(`/papers?search=${encodeURIComponent(term)}`)
+                }
               >
                 {term}
               </button>
             ))}
           </div>
-        </div>
-      )}
-
-      {/* RESULTS */}
-      <div className="home-results-heading">
-        <div>
-          <span>REPOSITORY</span>
-          <h3>Available Research Papers</h3>
-        </div>
-
-        {!loading && !error && (
-          <span className="home-results-count">
-            {papers.length} {papers.length === 1 ? "paper" : "papers"}
-          </span>
         )}
-      </div>
+      </section>
 
-      {loading && (
-        <p className="hint-text">Loading papers...</p>
-      )}
+      {/* 2. Quick Access Grid (4-across desktop, 2x2 mobile/tablet) */}
+      <section className="quick-actions-row">
+        <Link to="/papers" className="quick-action-card">
+          <span className="quick-action-icon">
+            <PapersIcon size={19} />
+          </span>
+          <div>
+            <strong>All Research Papers</strong>
+            <span>Search & filter archive</span>
+          </div>
+        </Link>
+
+        <Link to="/submit-paper" className="quick-action-card">
+          <span className="quick-action-icon">
+            <PlusIcon size={19} />
+          </span>
+          <div>
+            <strong>Submit Research</strong>
+            <span>Upload paper & sheet</span>
+          </div>
+        </Link>
+
+        <Link to="/categories" className="quick-action-card">
+          <span className="quick-action-icon">
+            <CategoriesIcon size={19} />
+          </span>
+          <div>
+            <strong>Browse by Program</strong>
+            <span>BSIT & BSIS studies</span>
+          </div>
+        </Link>
+
+        <Link to="/bookmarks" className="quick-action-card">
+          <span className="quick-action-icon">
+            <BookmarkIcon size={19} />
+          </span>
+          <div>
+            <strong>Saved Bookmarks ({bookmarkCount})</strong>
+            <span>Your reading list</span>
+          </div>
+        </Link>
+      </section>
 
       {error && (
-        <p className="error-message">{error}</p>
-      )}
-
-      {!loading && !error && papers.length === 0 && (
-        <div className="empty-state home-empty-state">
-          <h3>No papers found</h3>
-          <p>
-            No matching papers in the archive yet. Try another keyword
-            or adjust your filters.
-          </p>
-
-          {hasActiveFilters && (
-            <button
-              type="button"
-              className="home-empty-reset"
-              onClick={handleClearFilters}
-            >
-              Clear Search and Filters
-            </button>
-          )}
+        <div className="alert alert-error" role="alert">
+          <span>{error}</span>
         </div>
       )}
 
-      {!loading && !error && papers.length > 0 && (
-        <div className="home-paper-list">
-          {papers.map((paper) => (
-            <article className="home-paper-item" key={paper._id}>
-              <div className="home-paper-main">
-                <Link
-                  to={`/papers/${paper._id}`}
-                  className="home-paper-title-link"
-                >
-                  <h3>{paper.title}</h3>
-                </Link>
+      {/* 3. Recently Uploaded Papers */}
+      <section>
+        <div className="section-header-row">
+          <h3>Recently Uploaded Papers</h3>
+          <Link to="/papers" className="btn-link">
+            View all →
+          </Link>
+        </div>
 
-                <div className="home-paper-metadata">
-                  <span>{paper.author}</span>
-                  <span className="home-meta-dot">•</span>
-                  <span>{paper.year}</span>
-                  <span className="home-meta-dot">•</span>
-                  <span>{paper.course}</span>
-                </div>
+        {loading ? (
+          <div className="panel">
+            <p className="field-hint">Loading recent papers...</p>
+          </div>
+        ) : recentPapers.length === 0 ? (
+          <div className="empty-box">
+            <h3>No papers uploaded yet</h3>
+            <p>Approved BSIT and BSIS research papers will appear here.</p>
+          </div>
+        ) : (
+          <div className="paper-grid">
+            {recentPapers.map((paper) => (
+              <PaperCard
+                key={paper._id}
+                paper={paper}
+                onToggleBookmark={handleToggleBookmark}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
-                <p className="home-paper-abstract">
-                  {(paper.abstract || "").slice(0, 180)}
-                  {paper.abstract?.length > 180 ? "..." : ""}
-                </p>
+      {/* 4. Compact Recently Viewed Strip */}
+      {recentlyViewed.length > 0 && (
+        <section className="panel" style={{ padding: "14px 18px" }}>
+          <div className="section-header-row" style={{ marginBottom: 8 }}>
+            <h3 style={{ fontSize: "1rem" }}>Recently Viewed</h3>
+            <Link to="/activity-history" className="btn-link">
+              Full history →
+            </Link>
+          </div>
 
-                <Link
-                  to={`/papers/${paper._id}`}
-                  className="home-paper-view"
-                >
-                  View Paper <span>→</span>
-                </Link>
-              </div>
-
-              <button
-                type="button"
-                className="bookmark-button home-paper-bookmark"
-                onClick={(e) => toggleBookmark(e, paper._id)}
-                title={
-                  paper.isBookmarked
-                    ? "Remove bookmark"
-                    : "Save for later"
-                }
-                aria-label={
-                  paper.isBookmarked
-                    ? "Remove bookmark"
-                    : "Save for later"
-                }
+          <div className="inbox-list">
+            {recentlyViewed.map((paper) => (
+              <Link
+                key={`viewed-${paper._id}`}
+                to={`/papers/${paper._id}`}
+                className="inbox-item"
+                style={{ padding: "10px 4px" }}
               >
-                <StarIcon filled={paper.isBookmarked} />
-              </button>
-            </article>
-          ))}
-        </div>
+                <div className="inbox-item-body">
+                  <div className="inbox-item-top">
+                    <strong style={{ fontSize: "0.9rem" }}>{paper.title}</strong>
+                    <span className="badge">{paper.course}</span>
+                  </div>
+                  <p className="inbox-item-preview">
+                    {paper.author} · {paper.year}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

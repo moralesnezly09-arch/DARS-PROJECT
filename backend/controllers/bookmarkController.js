@@ -1,10 +1,15 @@
+
 const Paper = require("../models/Paper");
 const User = require("../models/User");
 const Notification = require("../models/Notification");
 
+const CICS_PROGRAMS = ["BSIT", "BSIS"];
+
 async function notifyAdminsAboutBookmark(student, paper) {
   try {
-    const admins = await User.find({ role: "admin" }).select("_id");
+    const admins = await User.find({
+      role: "admin",
+    }).select("_id");
 
     if (!admins.length) return;
 
@@ -20,19 +25,31 @@ async function notifyAdminsAboutBookmark(student, paper) {
       }))
     );
   } catch (error) {
-    console.error("Bookmark notification failed:", error.message);
+    console.error(
+      "Bookmark notification failed:",
+      error.message
+    );
   }
 }
+
+/* =========================================
+   TOGGLE BOOKMARK
+========================================= */
 
 async function toggleBookmark(req, res) {
   try {
     const paper = await Paper.findOne({
       _id: req.params.paperId,
       status: "approved",
+      course: {
+        $in: CICS_PROGRAMS,
+      },
     }).select("_id title");
 
     if (!paper) {
-      return res.status(404).json({ message: "Paper not found." });
+      return res.status(404).json({
+        message: "Paper not found.",
+      });
     }
 
     const user = await User.findById(req.user.id).select(
@@ -40,7 +57,9 @@ async function toggleBookmark(req, res) {
     );
 
     if (!user) {
-      return res.status(404).json({ message: "User not found." });
+      return res.status(404).json({
+        message: "User not found.",
+      });
     }
 
     const alreadyBookmarked = user.bookmarks.some((id) =>
@@ -49,7 +68,9 @@ async function toggleBookmark(req, res) {
 
     if (alreadyBookmarked) {
       await User.updateOne(
-        { _id: user._id },
+        {
+          _id: user._id,
+        },
         {
           $pull: {
             bookmarks: paper._id,
@@ -58,69 +79,115 @@ async function toggleBookmark(req, res) {
         }
       );
 
-      return res.json({ isBookmarked: false });
+      return res.json({
+        isBookmarked: false,
+      });
     }
 
     await User.updateOne(
-      { _id: user._id },
-      { $addToSet: { bookmarks: paper._id } }
+      {
+        _id: user._id,
+      },
+      {
+        $addToSet: {
+          bookmarks: paper._id,
+        },
+      }
     );
 
     if (user.role === "student") {
       await notifyAdminsAboutBookmark(user, paper);
     }
 
-    return res.json({ isBookmarked: true });
+    return res.json({
+      isBookmarked: true,
+    });
   } catch (error) {
-    console.error("Bookmark update failed:", error.message);
+    console.error(
+      "Bookmark update failed:",
+      error.message
+    );
+
     return res.status(400).json({
       message: "Unable to update bookmark.",
     });
   }
 }
 
+/* =========================================
+   GET USER BOOKMARKS
+========================================= */
+
 async function getBookmarks(req, res) {
   try {
     const user = await User.findById(req.user.id).populate({
       path: "bookmarks",
-      match: { status: "approved" },
+      match: {
+        status: "approved",
+        course: {
+          $in: CICS_PROGRAMS,
+        },
+      },
     });
 
     if (!user) {
-      return res.status(404).json({ message: "User not found." });
+      return res.status(404).json({
+        message: "User not found.",
+      });
     }
 
     return res.json(user.bookmarks);
   } catch (error) {
-    console.error("Bookmark lookup failed:", error.message);
+    console.error(
+      "Bookmark lookup failed:",
+      error.message
+    );
+
     return res.status(500).json({
       message: "Unable to load bookmarks.",
     });
   }
 }
 
-// GET /api/bookmarks/collections
+/* =========================================
+   GET BOOKMARK COLLECTIONS
+========================================= */
+
 async function getCollections(req, res) {
   try {
     const user = await User.findById(req.user.id).populate({
       path: "bookmarkCollections.papers",
-      match: { status: "approved" },
+      match: {
+        status: "approved",
+        course: {
+          $in: CICS_PROGRAMS,
+        },
+      },
     });
 
     if (!user) {
-      return res.status(404).json({ message: "User not found." });
+      return res.status(404).json({
+        message: "User not found.",
+      });
     }
 
     return res.json(user.bookmarkCollections || []);
   } catch (error) {
-    console.error("Collection lookup failed:", error.message);
+    console.error(
+      "Collection lookup failed:",
+      error.message
+    );
+
     return res.status(500).json({
       message: "Unable to load bookmark collections.",
     });
   }
 }
 
-// POST /api/bookmarks/collections
+/* =========================================
+   CREATE BOOKMARK COLLECTION
+========================================= */
+
 async function createCollection(req, res) {
   try {
     const name = String(req.body.name || "").trim();
@@ -133,14 +200,17 @@ async function createCollection(req, res) {
 
     if (name.length > 40) {
       return res.status(400).json({
-        message: "Collection name must be 40 characters or less.",
+        message:
+          "Collection name must be 40 characters or less.",
       });
     }
 
     const user = await User.findById(req.user.id);
 
     if (!user) {
-      return res.status(404).json({ message: "User not found." });
+      return res.status(404).json({
+        message: "User not found.",
+      });
     }
 
     const duplicate = user.bookmarkCollections.some(
@@ -161,41 +231,61 @@ async function createCollection(req, res) {
 
     await user.save();
 
-    const created = user.bookmarkCollections[
-      user.bookmarkCollections.length - 1
-    ];
+    const created =
+      user.bookmarkCollections[
+        user.bookmarkCollections.length - 1
+      ];
 
     return res.status(201).json({
       message: "Collection created.",
       collection: created,
     });
   } catch (error) {
-    console.error("Collection creation failed:", error.message);
+    console.error(
+      "Collection creation failed:",
+      error.message
+    );
+
     return res.status(500).json({
       message: "Unable to create collection.",
     });
   }
 }
 
-// POST /api/bookmarks/collections/:collectionId/papers/:paperId
+/* =========================================
+   ADD PAPER TO COLLECTION
+========================================= */
+
 async function addPaperToCollection(req, res) {
   try {
     const { collectionId, paperId } = req.params;
 
     const [user, paper] = await Promise.all([
       User.findById(req.user.id),
-      Paper.findOne({ _id: paperId, status: "approved" }).select("_id"),
+
+      Paper.findOne({
+        _id: paperId,
+        status: "approved",
+        course: {
+          $in: CICS_PROGRAMS,
+        },
+      }).select("_id"),
     ]);
 
     if (!user) {
-      return res.status(404).json({ message: "User not found." });
+      return res.status(404).json({
+        message: "User not found.",
+      });
     }
 
     if (!paper) {
-      return res.status(404).json({ message: "Paper not found." });
+      return res.status(404).json({
+        message: "Paper not found.",
+      });
     }
 
-    const collection = user.bookmarkCollections.id(collectionId);
+    const collection =
+      user.bookmarkCollections.id(collectionId);
 
     if (!collection) {
       return res.status(404).json({
@@ -209,11 +299,16 @@ async function addPaperToCollection(req, res) {
 
     if (!isBookmarked) {
       return res.status(400).json({
-        message: "Bookmark this paper before adding it to a collection.",
+        message:
+          "Bookmark this paper before adding it to a collection.",
       });
     }
 
-    if (!collection.papers.some((id) => id.equals(paper._id))) {
+    const alreadyInCollection = collection.papers.some(
+      (id) => id.equals(paper._id)
+    );
+
+    if (!alreadyInCollection) {
       collection.papers.push(paper._id);
       await user.save();
     }
@@ -222,20 +317,29 @@ async function addPaperToCollection(req, res) {
       message: "Paper added to collection.",
     });
   } catch (error) {
-    console.error("Adding paper to collection failed:", error.message);
+    console.error(
+      "Adding paper to collection failed:",
+      error.message
+    );
+
     return res.status(500).json({
       message: "Unable to update collection.",
     });
   }
 }
 
-// DELETE /api/bookmarks/collections/:collectionId
+/* =========================================
+   DELETE BOOKMARK COLLECTION
+========================================= */
+
 async function deleteCollection(req, res) {
   try {
     const user = await User.findById(req.user.id);
 
     if (!user) {
-      return res.status(404).json({ message: "User not found." });
+      return res.status(404).json({
+        message: "User not found.",
+      });
     }
 
     const collection = user.bookmarkCollections.id(
@@ -249,13 +353,19 @@ async function deleteCollection(req, res) {
     }
 
     collection.deleteOne();
+
     await user.save();
 
     return res.json({
-      message: "Collection deleted. Your bookmarks were kept.",
+      message:
+        "Collection deleted. Your bookmarks were kept.",
     });
   } catch (error) {
-    console.error("Collection deletion failed:", error.message);
+    console.error(
+      "Collection deletion failed:",
+      error.message
+    );
+
     return res.status(500).json({
       message: "Unable to delete collection.",
     });

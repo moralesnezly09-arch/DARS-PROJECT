@@ -10,11 +10,14 @@ const userSchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
+      trim: true,
     },
     email: {
       type: String,
       required: true,
       unique: true,
+      lowercase: true,
+      trim: true,
     },
     password: {
       type: String,
@@ -22,8 +25,33 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["student", "admin"],
+      enum: ["student", "faculty", "admin"],
       default: "student",
+    },
+    college: {
+      type: String,
+      default: "CICS",
+      trim: true,
+    },
+    // Faculty-specific fields
+    contactNumber: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    academicRank: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    birthday: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    isAuthorizedReviewer: {
+      type: Boolean,
+      default: false,
     },
     bookmarks: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Paper" }],

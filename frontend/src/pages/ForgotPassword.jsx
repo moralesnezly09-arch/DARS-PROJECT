@@ -1,61 +1,68 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
+import { EyeIcon } from "../components/Icons";
 
 const RESEND_SECONDS = 30;
 
 function ForgotPassword() {
   const navigate = useNavigate();
 
-  const [step, setStep] = useState(1); // 1 = email, 2 = code + new password
+  const [step, setStep] = useState(1);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [cooldown, setCooldown] = useState(0); // seconds until "Resend" is allowed
+  const [cooldown, setCooldown] = useState(0);
 
-  // Counts the resend timer down, one second at a time.
   useEffect(() => {
     if (cooldown <= 0) return;
     const timer = setTimeout(() => setCooldown((s) => s - 1), 1000);
     return () => clearTimeout(timer);
   }, [cooldown]);
 
-  // Asks the server to email a 6-digit code. Also used by "Resend code".
-  const sendCode = async (e) => {
-    if (e) e.preventDefault();
+  const sendCode = async (event) => {
+    if (event) event.preventDefault();
     setError("");
     setMessage("");
     setLoading(true);
 
     try {
-      const response = await api.post("/auth/forgot-password", { email });
+      const response = await api.post("/auth/forgot-password", {
+        email: email.trim().toLowerCase(),
+      });
       setMessage(response.data.message);
       setStep(2);
       setCooldown(RESEND_SECONDS);
     } catch (err) {
-      // Server problems get a clear message; a stopped backend has no response at all.
       setError(
         err.response?.data?.message ||
-          "Can't reach the server. Make sure the backend is running, then try again."
+          "Unable to send the reset code. Please try again."
       );
     } finally {
       setLoading(false);
     }
   };
 
-  const resetPassword = async (e) => {
-    e.preventDefault();
+  const resetPassword = async (event) => {
+    event.preventDefault();
     setError("");
     setMessage("");
 
-    if (code.length !== 6) {
-      setError("Enter the 6-digit code from your email.");
+    if (!/^\d{6}$/.test(code)) {
+      setError("Please enter the 6-digit code from your email.");
       return;
     }
+
+    if (password.length < 8) {
+      setError("New password must be at least 8 characters long.");
+      return;
+    }
+
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
@@ -63,13 +70,17 @@ function ForgotPassword() {
 
     setLoading(true);
     try {
-      const response = await api.post("/auth/reset-password", { email, code, password });
-      setMessage(response.data.message);
-      setTimeout(() => navigate("/login"), 2000);
+      const response = await api.post("/auth/reset-password", {
+        email: email.trim().toLowerCase(),
+        code,
+        password,
+      });
+      setMessage(response.data.message || "Password reset successfully.");
+      setTimeout(() => navigate("/login", { replace: true }), 1800);
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Can't reach the server. Make sure the backend is running, then try again."
+          "Unable to reset your password. Please try again."
       );
     } finally {
       setLoading(false);
@@ -79,107 +90,153 @@ function ForgotPassword() {
   return (
     <div className="auth-page">
       {step === 1 ? (
-        <form className="auth-form" onSubmit={sendCode}>
-          <h2>Forgot Password</h2>
+        <form className="auth-card" onSubmit={sendCode}>
+          <div className="auth-brand-row">
+            <img src="/logo.jpg" alt="CICS Logo" />
+            <div>
+              <span className="page-eyebrow">Account Recovery</span>
+              <h1 className="auth-title">Forgot Password</h1>
+            </div>
+          </div>
 
-          <ol className="reset-steps">
-            <li className="current">Enter the Gmail you registered with</li>
-            <li>Check your inbox for a 6-digit code</li>
-            <li>Enter the code and choose a new password</li>
-          </ol>
+          <p className="auth-subtitle">
+            Enter your registered email address and we will send a 6-digit reset code.
+          </p>
 
-          {error && <p className="error-message">{error}</p>}
+          {error && (
+            <div className="alert alert-error" role="alert">
+              <span>{error}</span>
+            </div>
+          )}
 
-          <label>Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="yourname@gmail.com"
-            required
-          />
+          <div className="field">
+            <label htmlFor="reset-email">Registered Email</label>
+            <input
+              id="reset-email"
+              className="input"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              required
+            />
+          </div>
 
-          <button type="submit" disabled={loading}>
-            {loading ? "Sending code..." : "Send code to my email"}
+          <button type="submit" className="btn btn-primary" disabled={loading}>
+            {loading ? "Sending Code..." : "Send Reset Code"}
           </button>
 
-          <p>
-            <Link to="/login">Back to Login</Link>
-          </p>
+          <div className="auth-footer">
+            Remember your password? <Link to="/login">Back to Login</Link>
+          </div>
         </form>
       ) : (
-        <form className="auth-form" onSubmit={resetPassword}>
-          <h2>Enter your code</h2>
+        <form className="auth-card" onSubmit={resetPassword}>
+          <div className="auth-brand-row">
+            <img src="/logo.jpg" alt="CICS Logo" />
+            <div>
+              <span className="page-eyebrow">Reset Password</span>
+              <h1 className="auth-title">Enter Reset Code</h1>
+            </div>
+          </div>
 
-          <ol className="reset-steps">
-            <li>Enter the Gmail you registered with</li>
-            <li className="current">Check your inbox for a 6-digit code</li>
-            <li className="current">Enter the code and choose a new password</li>
-          </ol>
-
-          {message && <p className="success-message">{message}</p>}
-          {error && <p className="error-message">{error}</p>}
-
-          <p className="field-hint" style={{ marginTop: 0 }}>
-            If <strong>{email}</strong> is registered, we sent it a 6-digit code (valid for 10
-            minutes). Check the Spam folder too. No email? Make sure you typed the same Gmail you
-            registered with.
+          <p className="auth-subtitle">
+            Check <strong>{email}</strong> (including Spam) for your 6-digit code.
           </p>
 
-          <label>6-digit code</label>
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={6}
-            className="code-input"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-            placeholder="000000"
-            required
-          />
+          {message && (
+            <div className="alert alert-success" role="status">
+              <span>{message}</span>
+            </div>
+          )}
 
-          <label>New password</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={6}
-          />
+          {error && (
+            <div className="alert alert-error" role="alert">
+              <span>{error}</span>
+            </div>
+          )}
 
-          <label>Confirm new password</label>
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            required
-            minLength={6}
-          />
+          <div className="field">
+            <label htmlFor="reset-code">6-Digit Code</label>
+            <input
+              id="reset-code"
+              className="input"
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="000000"
+              style={{ textAlign: "center", letterSpacing: "0.35em", fontWeight: 700 }}
+              required
+            />
+          </div>
 
-          <button type="submit" disabled={loading}>
-            {loading ? "Saving..." : "Reset password"}
+          <div className="field">
+            <label htmlFor="reset-new-password">New Password</label>
+            <div className="password-wrap">
+              <input
+                id="reset-new-password"
+                className="input"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 8 characters"
+                minLength={8}
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle-btn"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                <EyeIcon visible={showPassword} size={18} />
+              </button>
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="reset-confirm-password">Confirm New Password</label>
+            <input
+              id="reset-confirm-password"
+              className="input"
+              type={showPassword ? "text" : "password"}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Re-enter new password"
+              minLength={8}
+              required
+            />
+          </div>
+
+          <button type="submit" className="btn btn-primary" disabled={loading}>
+            {loading ? "Resetting Password..." : "Reset Password"}
           </button>
 
-          <button
-            type="button"
-            className="auth-link-button"
-            onClick={() => sendCode()}
-            disabled={loading || cooldown > 0}
-          >
-            {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
-          </button>
-          <button
-            type="button"
-            className="auth-link-button"
-            onClick={() => {
-              setStep(1);
-              setCode("");
-              setError("");
-              setMessage("");
-            }}
-          >
-            Use a different email
-          </button>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+            <button
+              type="button"
+              className="btn-link"
+              onClick={() => sendCode()}
+              disabled={loading || cooldown > 0}
+            >
+              {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setStep(1);
+                setCode("");
+                setError("");
+                setMessage("");
+              }}
+            >
+              Change email
+            </button>
+          </div>
         </form>
       )}
     </div>

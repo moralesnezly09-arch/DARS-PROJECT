@@ -1,40 +1,8 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
-
-function EyeIcon({ visible }) {
-  return visible ? (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M3 3l18 18" />
-      <path d="M10.6 10.6a2 2 0 002.8 2.8" />
-      <path d="M9.9 5.2A10.8 10.8 0 0112 5c5.5 0 9 7 9 7a15.5 15.5 0 01-3.1 3.8" />
-      <path d="M6.2 6.2C4.1 7.7 3 10 3 12s3.5 7 9 7a9.5 9.5 0 002.9-.5" />
-    </svg>
-  ) : (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
+import { EyeIcon } from "../components/Icons";
 
 function Login() {
   const navigate = useNavigate();
@@ -64,23 +32,19 @@ function Login() {
       });
 
       const { token, user } = response.data;
-
       if (!token || !user) {
         throw new Error("Incomplete login response from the server.");
       }
 
       login(user, token);
-
-      if (user.role === "admin") {
-        navigate("/admin", { replace: true });
-      } else {
-        navigate("/", { replace: true });
-      }
+      if (user.role === "admin") navigate("/admin", { replace: true });
+      else if (user.role === "faculty") navigate("/faculty", { replace: true });
+      else navigate("/", { replace: true });
     } catch (err) {
       setError(
         err.response?.data?.message ||
           err.message ||
-          "Unable to log in. Please check your details and try again."
+          "Unable to log in. Please check your credentials and try again."
       );
     } finally {
       setLoading(false);
@@ -89,100 +53,76 @@ function Login() {
 
   return (
     <div className="auth-page">
-      <form className="auth-form" onSubmit={handleSubmit}>
-        <div className="auth-brand">
-          <span className="eyebrow-plain">ZPPSU RESEARCH ARCHIVE</span>
-          <img src="/logo.jpg" alt="ZPPSU Logo" />
+      <form className="auth-card" onSubmit={handleSubmit}>
+        <div className="auth-brand-row">
+          <img src="/logo.jpg" alt="CICS Logo" />
+          <div>
+            <span className="page-eyebrow">CICS · Research Archive</span>
+            <h1 className="auth-title">Sign in to DARS</h1>
+          </div>
         </div>
 
-        <div className="auth-heading">
-          <h2>Welcome to DARS</h2>
-          <p>Log in to access the research archive.</p>
-        </div>
+        <p className="auth-subtitle">
+          College of Information and Computing Sciences (BSIT &amp; BSIS) Digital Archiving and Retrieval System.
+        </p>
 
         {error && (
-          <div className="error-message" role="alert">
-            {error}
+          <div className="alert alert-error" role="alert">
+            <span>{error}</span>
           </div>
         )}
 
-        <div className="auth-field">
+        <div className="field">
           <label htmlFor="login-email">Email Address</label>
           <input
             id="login-email"
+            className="input"
             type="email"
-            placeholder="Enter your registered email"
+            placeholder="name@example.com"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             required
           />
         </div>
 
-        <div className="auth-field">
+        <div className="field">
           <label htmlFor="login-password">Password</label>
-
-          <div className="password-input-wrap">
+          <div className="password-wrap">
             <input
               id="login-password"
+              className="input"
               type={showPassword ? "text" : "password"}
               placeholder="Enter your password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
               required
             />
-
             <button
               type="button"
-              className="password-toggle"
-              onClick={() => setShowPassword((previous) => !previous)}
+              className="password-toggle-btn"
+              onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-pressed={showPassword}
             >
-              <EyeIcon visible={showPassword} />
+              <EyeIcon visible={showPassword} size={18} />
             </button>
           </div>
         </div>
 
-        <div className="login-forgot-row">
-          <Link to="/forgot-password">Forgot Password?</Link>
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          <Link to="/forgot-password" className="btn-link">
+            Forgot password?
+          </Link>
         </div>
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Checking Details..." : "Log In"}
+        <button type="submit" className="btn btn-primary" disabled={loading}>
+          {loading ? "Signing in..." : "Log In"}
         </button>
 
-        <details className="login-help">
-          <summary>How to Sign In</summary>
-
-          <div className="login-help-body">
-            <ol>
-              <li>Enter your registered email address.</li>
-              <li>Enter your account password.</li>
-              <li>Click the Log In button.</li>
-              <li>
-                You will be signed in directly without entering another
-                verification code.
-              </li>
-            </ol>
-
-            <p>
-              Students must register for an account before signing in.
-              Admin accounts are created separately.
-            </p>
-
-            <p>
-              If you cannot access your account, use the Forgot Password
-              link and follow the instructions sent to your registered email.
-              Check your Spam or Junk folder if needed.
-            </p>
-          </div>
-        </details>
-
-        <div className="auth-switch">
-          <p>Don't have an account?</p>
-          <Link to="/register">Sign Up</Link>
+        <div className="auth-footer">
+          Need an account? <Link to="/register">Register (Student / Faculty)</Link>
         </div>
       </form>
     </div>
