@@ -254,11 +254,11 @@ function Students() {
             </select>
           </div>
 
-          <div style={{ display: "flex", alignItems: "flex-end" }}>
-            {hasFilters && (
+          {hasFilters && (
+            <div style={{ display: "flex", alignItems: "flex-end" }}>
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary btn-sm"
                 onClick={() => {
                   setSearch("");
                   setProgramFilter("");
@@ -267,8 +267,8 @@ function Students() {
               >
                 Clear Filters
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
 

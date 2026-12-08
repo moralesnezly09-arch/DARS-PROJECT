@@ -270,15 +270,15 @@ function FacultyManagement() {
             </table>
           </div>
 
-          <div className="mobile-cards-list" style={{ padding: 14 }}>
+          <div className="mobile-cards-list" style={{ padding: 12 }}>
             {paginatedFaculty.map((fac) => (
               <div key={fac._id} className="mobile-data-card">
                 <div className="mobile-data-card-head">
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                  <div className="mobile-data-card-user">
                     <UserAvatar
                       name={fac.name}
                       profilePicture={fac.profilePicture}
-                      size={38}
+                      size={40}
                     />
                     <div>
                       <strong>{fac.name}</strong>

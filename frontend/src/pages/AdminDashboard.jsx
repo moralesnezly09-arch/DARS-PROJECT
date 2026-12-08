@@ -342,21 +342,21 @@ function AdminDashboard() {
             </select>
           </div>
 
-          <div style={{ display: "flex", alignItems: "flex-end" }}>
-            {(search || programFilter || statusFilter) && (
+          {(search || programFilter || statusFilter) && (
+            <div style={{ display: "flex", alignItems: "flex-end" }}>
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary btn-sm"
                 onClick={() => {
                   setSearch("");
                   setProgramFilter("");
                   setStatusFilter("");
                 }}
               >
-                Clear
+                Clear Filters
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
 
