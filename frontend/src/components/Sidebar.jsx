@@ -183,8 +183,16 @@ function Sidebar({ children }) {
     { to: "/profile", label: "Profile", icon: <UserIcon size={20} /> },
   ];
 
+  const isChatRoute =
+    location.pathname === "/messages/chat" ||
+    location.pathname.startsWith("/admin/messages/");
+
   return (
-    <div className={`app-shell ${isStudent ? "has-bottom-nav" : ""}`}>
+    <div
+      className={`app-shell ${isStudent && !isChatRoute ? "has-bottom-nav" : ""} ${
+        isChatRoute ? "is-chat-route" : ""
+      }`.trim()}
+    >
       {drawerOpen && (
         <button
           type="button"
@@ -372,7 +380,7 @@ function Sidebar({ children }) {
 
         <main className="app-content">{children}</main>
 
-        {isStudent && (
+        {isStudent && !isChatRoute && (
           <nav className="mobile-bottom-nav" aria-label="Student quick navigation">
             {studentBottomNav.map((item) => {
               const active = isActive(item.to);

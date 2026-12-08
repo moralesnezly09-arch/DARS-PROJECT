@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
+import { useChatViewport } from "../utils/useChatViewport";
 import UserAvatar from "../components/UserAvatar";
 import { SendIcon, TrashIcon } from "../components/Icons";
 
@@ -29,6 +30,7 @@ function MessageChat() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const bottomRef = useRef(null);
+  const scrollToBottom = useChatViewport(bottomRef);
 
   const loadChat = async () => {
     try {
@@ -56,8 +58,8 @@ function MessageChat() {
   }, [studentId, user?.role]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [conversation?.messages?.length]);
+    scrollToBottom("smooth");
+  }, [conversation?.messages?.length, scrollToBottom]);
 
   const sendReply = async (event) => {
     event.preventDefault();
@@ -109,7 +111,7 @@ function MessageChat() {
   }
 
   return (
-    <div className="page-stack">
+    <div className="page-stack chat-page-stack">
       <div>
         <button
           type="button"
@@ -197,6 +199,7 @@ function MessageChat() {
               placeholder="Write your reply to this student..."
               value={message}
               onChange={(e) => setMessage(e.target.value)}
+              onFocus={() => setTimeout(() => scrollToBottom("smooth"), 120)}
               maxLength={4000}
               rows={1}
               required

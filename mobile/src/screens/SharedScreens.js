@@ -1,15 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import api from "../api";
@@ -524,12 +527,25 @@ export function MessagesInboxScreen({ onOpenChat }) {
 
 export function ChatScreen({ target, onBack }) {
   const { user, colors } = useApp();
+  const insets = useSafeAreaInsets();
   const isAdmin = user?.role === "admin";
   const [conversation, setConversation] = useState(null);
   const [student, setStudent] = useState(target?.student || null);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [extraBottomPadding, setExtraBottomPadding] = useState(0);
+
+  const scrollRef = useRef(null);
+  const baseHeightRef = useRef(0);
+  const currentHeightRef = useRef(0);
+  const kbOpenRef = useRef(false);
+
+  const scrollToLatest = (animated = true) => {
+    setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated });
+    }, 80);
+  };
 
   const loadChat = async () => {
     try {
@@ -557,6 +573,47 @@ export function ChatScreen({ target, onBack }) {
   useEffect(() => {
     loadChat();
   }, [target?.studentId]);
+
+  useEffect(() => {
+    if (!loading) {
+      scrollToLatest(false);
+    }
+  }, [loading, conversation?.messages?.length]);
+
+  useEffect(() => {
+    if (Platform.OS === "web") return undefined;
+
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      kbOpenRef.current = true;
+      const kbHeight = e?.endCoordinates?.height || 0;
+      if (Platform.OS === "android") {
+        setTimeout(() => {
+          const shrank = baseHeightRef.current - currentHeightRef.current;
+          if (shrank < kbHeight * 0.45) {
+            setExtraBottomPadding(Math.max(0, kbHeight));
+          } else {
+            setExtraBottomPadding(0);
+          }
+          scrollToLatest(true);
+        }, 60);
+      } else {
+        scrollToLatest(true);
+      }
+    });
+
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      kbOpenRef.current = false;
+      setExtraBottomPadding(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const sendMessage = async () => {
     const body = text.trim();
@@ -591,8 +648,16 @@ export function ChatScreen({ target, onBack }) {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={{ flex: 1, paddingBottom: extraBottomPadding }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
+      keyboardVerticalOffset={Platform.OS === "ios" ? insets.top + 74 : 0}
+      onLayout={(e) => {
+        const nextHeight = e.nativeEvent.layout.height;
+        currentHeightRef.current = nextHeight;
+        if (!kbOpenRef.current && nextHeight > 0) {
+          baseHeightRef.current = nextHeight;
+        }
+      }}
     >
       <View
         style={[
@@ -625,7 +690,17 @@ export function ChatScreen({ target, onBack }) {
         ) : null}
       </View>
 
-      <ScrollView contentContainerStyle={styles.chatScroll}>
+      <ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={[
+          styles.chatScroll,
+          { flexGrow: 1, justifyContent: messages.length === 0 ? "center" : "flex-end" },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
+      >
         {loading ? (
           <Text style={{ color: colors.textMuted }}>Loading conversation...</Text>
         ) : messages.length === 0 ? (
@@ -678,17 +753,30 @@ export function ChatScreen({ target, onBack }) {
       <View
         style={[
           styles.chatCompose,
-          { backgroundColor: colors.surface, borderTopColor: colors.border },
+          {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+            paddingBottom: extraBottomPadding > 0 ? 10 : Math.max(10, insets.bottom),
+          },
         ]}
       >
-        <View style={{ flex: 1 }}>
-          <InputField
-            value={text}
-            onChangeText={setText}
-            placeholder="Write a message..."
-            onSubmitEditing={sendMessage}
-          />
-        </View>
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          placeholder="Write a message..."
+          placeholderTextColor={colors.textMuted}
+          multiline
+          maxLength={4000}
+          onFocus={() => scrollToLatest(true)}
+          style={[
+            styles.chatInput,
+            {
+              backgroundColor: colors.surfaceMuted,
+              borderColor: colors.borderStrong,
+              color: colors.text,
+            },
+          ]}
+        />
         <Button
           title="Send"
           onPress={sendMessage}
@@ -1153,11 +1241,23 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   chatCompose: {
-    padding: 12,
+    paddingHorizontal: 12,
+    paddingTop: 10,
     borderTopWidth: 1,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     gap: 8,
+  },
+  chatInput: {
+    flex: 1,
+    minHeight: 42,
+    maxHeight: 104,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    lineHeight: 19,
   },
   avatarCircle: {
     width: 64,

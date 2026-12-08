@@ -439,52 +439,54 @@ function AuthenticatedApp() {
         </View>
       </ImageBackground>
 
-      {/* Fixed Bottom Tab Bar */}
-      <View
-        style={[
-          styles.bottomBar,
-          {
-            backgroundColor: colors.surface,
-            borderTopColor: colors.border,
-            paddingBottom: Math.max(insets.bottom, 6),
-            minHeight: 60 + Math.max(insets.bottom, 6),
-          },
-        ]}
-      >
-        {activeTabs.map((tab) => {
-          const active = route === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              onPress={() => navigate(tab.key)}
-              style={styles.tabItem}
-              activeOpacity={0.75}
-            >
-              <View
-                style={[
-                  styles.tabIconPill,
-                  active && { backgroundColor: colors.maroonSoft },
-                ]}
+      {/* Fixed Bottom Tab Bar (hidden inside active 1-on-1 chat so composer stays pinned) */}
+      {route !== "chat" && (
+        <View
+          style={[
+            styles.bottomBar,
+            {
+              backgroundColor: colors.surface,
+              borderTopColor: colors.border,
+              paddingBottom: Math.max(insets.bottom, 6),
+              minHeight: 60 + Math.max(insets.bottom, 6),
+            },
+          ]}
+        >
+          {activeTabs.map((tab) => {
+            const active = route === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                onPress={() => navigate(tab.key)}
+                style={styles.tabItem}
+                activeOpacity={0.75}
               >
-                <Ionicons
-                  name={active ? tab.activeIcon : tab.icon}
-                  size={20}
-                  color={active ? colors.maroon : colors.textMuted}
-                />
-              </View>
-              <Text
-                style={{
-                  fontSize: 11,
-                  fontWeight: active ? "700" : "500",
-                  color: active ? colors.maroon : colors.textMuted,
-                }}
-              >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+                <View
+                  style={[
+                    styles.tabIconPill,
+                    active && { backgroundColor: colors.maroonSoft },
+                  ]}
+                >
+                  <Ionicons
+                    name={active ? tab.activeIcon : tab.icon}
+                    size={20}
+                    color={active ? colors.maroon : colors.textMuted}
+                  />
+                </View>
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: active ? "700" : "500",
+                    color: active ? colors.maroon : colors.textMuted,
+                  }}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
 
       {/* Collapsible Navigation Drawer */}
       <Modal

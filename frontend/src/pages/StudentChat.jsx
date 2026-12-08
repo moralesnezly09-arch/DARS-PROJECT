@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
+import { useChatViewport } from "../utils/useChatViewport";
 import { SendIcon, TrashIcon } from "../components/Icons";
 
 function formatDate(date) {
@@ -22,6 +23,7 @@ function StudentChat() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const bottomRef = useRef(null);
+  const scrollToBottom = useChatViewport(bottomRef);
 
   const loadConversation = async () => {
     try {
@@ -46,8 +48,8 @@ function StudentChat() {
   }, []);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [conversation?.messages?.length]);
+    scrollToBottom("smooth");
+  }, [conversation?.messages?.length, scrollToBottom]);
 
   const handleSend = async (event) => {
     event.preventDefault();
@@ -98,7 +100,7 @@ function StudentChat() {
   const chatMessages = conversation?.messages || [];
 
   return (
-    <div className="page-stack">
+    <div className="page-stack chat-page-stack">
       <div>
         <Link to="/messages" className="btn-link">
           ← Back to Messages Inbox
@@ -176,6 +178,7 @@ function StudentChat() {
             placeholder="Write a message to DARS support..."
             value={message}
             onChange={(e) => setMessage(e.target.value)}
+            onFocus={() => setTimeout(() => scrollToBottom("smooth"), 120)}
             maxLength={4000}
             rows={1}
             required
