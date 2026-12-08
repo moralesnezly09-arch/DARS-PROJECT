@@ -396,9 +396,9 @@ all files (core tested)|  84.41 |    80.45 |   93.22
 ### 7.4 Improvement Action Plan (Owners & Deadlines)
 | Improvement Action | Action Owner | Target Deadline | Verification Measure |
 |---|---|---|---|
-| Enforce PR workflow (`feature/*` branches + 1 peer review before merging to `main`) | **Nezly Morales** | Dec 10, 2026 | Branch protection / PR history on GitHub |
+| Track PR reviews, README & DB documentation checks before merging to `main` | **Lea Rojas** | Dec 10, 2026 | Branch protection / PR & docs history on GitHub |
 | Keep GitHub Actions CI (`ci.yml`) green with `>= 70%` backend coverage on every push | **Krizya Kiah Añora** | Dec 10, 2026 | Passing green checks on `.github/workflows/ci.yml` |
 | Expand integration tests to cover `paperRoutes` & `colloquiumRoutes` edge cases | **Aaron Nathaniel Dela Cruz** | Dec 11, 2026 | Coverage >= 85% across all core engines |
 | Maintain single-source Requirements Traceability Matrix synced to release tags | **Nicole Joven** | Dec 11, 2026 | Updated RTM table verified before submission |
 | Finalize mobile/web UAT sign-off checklist (Auth, Similarity, Review, Chat, Colloquium) | **Lynwel Cadiz** | Dec 10, 2026 | Zero UI blockers in 30-min demo recording |
-| Package final PDF, README, DB guide, slides & ≤30-min video into shared Drive folder | **Lea Rojas** | Dec 11, 2026 (6:00 PM) | All 5 required Drive items verified before 11:59 PM |
+| Package & submit final PDF, README, DB guide, slides & ≤30-min video in shared Drive folder | **Nezly Morales** | Dec 11, 2026 (6:00 PM) | All 5 required Drive items submitted before 11:59 PM |
