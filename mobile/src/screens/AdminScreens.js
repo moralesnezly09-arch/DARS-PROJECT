@@ -40,8 +40,51 @@ import {
 const SIDEBAR_BG = require("../../assets/sidebar-bg.png");
 const CICS_LOGO = require("../../assets/logo.jpg");
 
-function StatTile({ label, value, note, icon }) {
+function StatTile({ label, value, note, icon, fullWidth = false }) {
   const { colors } = useApp();
+  if (fullWidth) {
+    return (
+      <Card
+        style={{
+          width: "100%",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          borderTopWidth: 3,
+          borderTopColor: colors.maroon,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text style={{ fontSize: 10.5, fontWeight: "700", color: colors.textMuted, letterSpacing: 0.6 }}>
+            {label}
+          </Text>
+          {note ? (
+            <Text style={{ fontSize: 11.5, color: colors.textMuted }}>{note}</Text>
+          ) : null}
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Text style={{ fontSize: 25, fontWeight: "700", color: colors.maroon }}>
+            {Number(value || 0).toLocaleString()}
+          </Text>
+          {icon ? (
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 9,
+                backgroundColor: colors.maroonSoft,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Ionicons name={icon} size={16} color={colors.maroon} />
+            </View>
+          ) : null}
+        </View>
+      </Card>
+    );
+  }
   return (
     <Card
       style={{
@@ -130,11 +173,18 @@ export function AdminDashboardScreen({ onNavigate }) {
         imageStyle={{ borderRadius: 16 }}
       >
         <View style={styles.heroOverlay}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Image source={CICS_LOGO} style={styles.heroLogo} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.heroEyebrow}>CICS ADMINISTRATION</Text>
-              <Text style={styles.heroTitle}>Welcome back, {firstName}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
+              <Image source={CICS_LOGO} style={styles.heroLogo} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroEyebrow}>CICS ADMINISTRATION</Text>
+                <Text style={styles.heroTitle} numberOfLines={1}>
+                  Welcome back, {firstName}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.heroAdminPill}>
+              <Text style={styles.heroAdminText}>ADMIN</Text>
             </View>
           </View>
           <Text style={styles.heroSub}>
@@ -167,17 +217,18 @@ export function AdminDashboardScreen({ onNavigate }) {
               value={data?.newStudentsThisMonth}
               note="Current month signups"
               icon="person-add-outline"
+              fullWidth
             />
           </View>
 
           <View style={styles.adminActionGrid}>
             {[
-              { key: "admin-papers", title: "Manage Papers", sub: "Upload & archive", icon: "document-text-outline", bg: colors.maroonSoft, fg: colors.maroon },
-              { key: "faculty-reviews", title: "Review Queue", sub: "Approve studies", icon: "shield-checkmark-outline", bg: colors.goldSoft, fg: colors.warning },
-              { key: "colloquium", title: "Colloquium", sub: "Research congress", icon: "ribbon-outline", bg: colors.goldSoft, fg: colors.warning },
-              { key: "admin-faculty", title: "Faculty & Reviewers", sub: "Manage accounts", icon: "people-circle-outline", bg: colors.maroonSoft, fg: colors.maroon },
-              { key: "admin-analytics", title: "Analytics", sub: "Archive insights", icon: "bar-chart-outline", bg: colors.maroonSoft, fg: colors.maroon },
-              { key: "admin-audit", title: "Audit Trail", sub: "Security activity log", icon: "lock-closed-outline", bg: colors.goldSoft, fg: colors.warning },
+              { key: "admin-papers", title: "Manage Papers", sub: "Upload & archive", icon: "document-text-outline" },
+              { key: "faculty-reviews", title: "Review Queue", sub: "Approve studies", icon: "shield-checkmark-outline" },
+              { key: "colloquium", title: "Colloquium", sub: "Research congress", icon: "ribbon-outline" },
+              { key: "admin-faculty", title: "Faculty", sub: "Manage reviewers", icon: "people-circle-outline" },
+              { key: "admin-analytics", title: "Analytics", sub: "Archive insights", icon: "bar-chart-outline" },
+              { key: "admin-audit", title: "Audit Trail", sub: "Security log", icon: "lock-closed-outline" },
             ].map((item) => (
               <TouchableOpacity
                 key={item.key}
@@ -187,15 +238,17 @@ export function AdminDashboardScreen({ onNavigate }) {
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}
               >
-                <View style={[styles.adminActionIcon, { backgroundColor: item.bg }]}>
-                  <Ionicons name={item.icon} size={19} color={item.fg} />
+                <View style={[styles.adminActionIcon, { backgroundColor: colors.maroonSoft }]}>
+                  <Ionicons name={item.icon} size={18} color={colors.maroon} />
                 </View>
-                <Text style={{ fontSize: 13.5, fontWeight: "700", color: colors.text }}>
-                  {item.title}
-                </Text>
-                <Text style={{ fontSize: 11.5, color: colors.textMuted }}>
-                  {item.sub}
-                </Text>
+                <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                  <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }} numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                  <Text style={{ fontSize: 11, color: colors.textMuted }} numberOfLines={1}>
+                    {item.sub}
+                  </Text>
+                </View>
               </TouchableOpacity>
             ))}
           </View>
@@ -1597,6 +1650,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
+  heroAdminPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(255, 255, 255, 0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(142, 174, 193, 0.55)",
+  },
+  heroAdminText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.6,
+  },
   statGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -1611,9 +1678,12 @@ const styles = StyleSheet.create({
     width: "48%",
     flexGrow: 1,
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
-    gap: 5,
+    borderRadius: 15,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
     ...Platform.select({
       ios: {
         shadowColor: "#1F3142",
@@ -1635,7 +1705,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 2,
+    flexShrink: 0,
   },
   rowItem: {
     paddingTop: 8,

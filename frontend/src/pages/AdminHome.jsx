@@ -3,7 +3,14 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import UserAvatar from "../components/UserAvatar";
-import { ChartIcon, PapersIcon, ShieldIcon, StudentsIcon } from "../components/Icons";
+import {
+  ChartIcon,
+  HistoryIcon,
+  PapersIcon,
+  RibbonIcon,
+  ShieldIcon,
+  StudentsIcon,
+} from "../components/Icons";
 
 function formatDate(date) {
   if (!date) return "—";
@@ -72,25 +79,21 @@ function AdminHome() {
 
   return (
     <div className="page-stack">
-      <section className="hero-banner">
-        <div className="hero-banner-top">
-          <div>
-            <span className="hero-eyebrow">CICS Administration</span>
-            <h2>Welcome back, {firstName}</h2>
-            <p>
-              Overview of CICS BSIT & BSIS research papers, pending reviews, faculty reviewers, and colloquium activity.
-            </p>
+      <section className="hero-banner dashboard-hero">
+        <div className="hero-banner-top dashboard-hero-top">
+          <div className="dashboard-hero-brand">
+            <img src="/logo.jpg" alt="CICS Logo" className="dashboard-hero-logo" />
+            <div style={{ minWidth: 0 }}>
+              <span className="hero-eyebrow">CICS Administration</span>
+              <h2>Welcome back, {firstName}</h2>
+            </div>
           </div>
-
-          <div className="page-actions">
-            <Link to="/admin/papers" className="btn btn-primary">
-              Manage Papers
-            </Link>
-            <Link to="/admin/colloquium" className="btn btn-secondary">
-              Colloquium
-            </Link>
-          </div>
+          <span className="badge badge-maroon">ADMIN</span>
         </div>
+
+        <p>
+          Overview of CICS BSIT & BSIS research papers, pending reviews, faculty reviewers, and colloquium activity.
+        </p>
       </section>
 
       {error && (
@@ -133,59 +136,81 @@ function AdminHome() {
             </Link>
 
             <Link to="/admin/analytics" className="stat-card stat-card-link">
-              <div className="stat-card-top">
+              <div className="stat-card-horizontal-body">
                 <span className="stat-card-label">New Students This Month</span>
+                <span className="stat-card-note">Current month registrations</span>
+              </div>
+              <div className="stat-card-horizontal-aside">
+                <strong className="stat-card-value">
+                  {newStudentsThisMonth.toLocaleString()}
+                </strong>
                 <span className="stat-card-icon" aria-hidden="true">
                   <ChartIcon size={17} />
                 </span>
               </div>
-              <strong className="stat-card-value">
-                {newStudentsThisMonth.toLocaleString()}
-              </strong>
-              <span className="stat-card-note">Current month registrations</span>
             </Link>
           </section>
 
-          <section className="quick-actions-row">
+          <section className="quick-actions-row quick-actions-3">
             <Link to="/admin/papers" className="quick-action-card">
               <span className="quick-action-icon">
-                <PapersIcon size={19} />
+                <PapersIcon size={18} />
               </span>
               <div>
                 <strong>Manage Papers</strong>
-                <span>Upload, edit &amp; archive</span>
+                <span>Upload &amp; archive</span>
               </div>
             </Link>
 
             <Link to="/faculty/reviews" className="quick-action-card">
               <span className="quick-action-icon">
-                <PapersIcon size={19} />
+                <ShieldIcon size={18} />
               </span>
               <div>
                 <strong>Review Queue</strong>
                 <span>
-                  {Number(data?.pendingPapersCount || 0)} pending studies
+                  {Number(data?.pendingPapersCount || 0)} pending
                 </span>
               </div>
             </Link>
 
             <Link to="/admin/colloquium" className="quick-action-card">
               <span className="quick-action-icon">
-                <ChartIcon size={19} />
+                <RibbonIcon size={18} />
               </span>
               <div>
                 <strong>Colloquium</strong>
-                <span>Events &amp; schedule</span>
+                <span>Research congress</span>
+              </div>
+            </Link>
+
+            <Link to="/admin/faculty" className="quick-action-card">
+              <span className="quick-action-icon">
+                <StudentsIcon size={18} />
+              </span>
+              <div>
+                <strong>Faculty &amp; Reviewers</strong>
+                <span>Manage accounts</span>
+              </div>
+            </Link>
+
+            <Link to="/admin/analytics" className="quick-action-card">
+              <span className="quick-action-icon">
+                <ChartIcon size={18} />
+              </span>
+              <div>
+                <strong>Analytics</strong>
+                <span>Archive insights</span>
               </div>
             </Link>
 
             <Link to="/admin/audit-logs" className="quick-action-card">
               <span className="quick-action-icon">
-                <ShieldIcon size={19} />
+                <HistoryIcon size={18} />
               </span>
               <div>
                 <strong>Audit Trail</strong>
-                <span>Security activity log</span>
+                <span>Security log</span>
               </div>
             </Link>
           </section>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
+import { PapersIcon, RibbonIcon, SearchIcon, ShieldIcon, UploadCloudIcon } from "../components/Icons";
 
 function formatDate(date) {
   if (!date) return "—";
@@ -70,29 +71,29 @@ function FacultyDashboard() {
 
   return (
     <div className="page-stack">
-      <section className="hero-banner">
-        <div className="hero-banner-top">
-          <div>
-            <span className="hero-eyebrow">
-              CICS Faculty {user?.academicRank ? `· ${user.academicRank}` : ""}
-            </span>
-            <h2>Welcome, {user?.name || "Faculty Member"}</h2>
-            <p>
-              Review student research submissions, evaluate CICS colloquium entries, and browse the BSIT & BSIS archive.
-            </p>
+      <section className="hero-banner dashboard-hero">
+        <div className="hero-banner-top dashboard-hero-top">
+          <div className="dashboard-hero-brand">
+            <img src="/logo.jpg" alt="CICS Logo" className="dashboard-hero-logo" />
+            <div style={{ minWidth: 0 }}>
+              <span className="hero-eyebrow">
+                CICS Faculty {user?.academicRank ? `· ${user.academicRank}` : ""}
+              </span>
+              <h2>Welcome, {user?.name || "Faculty Member"}</h2>
+            </div>
           </div>
-          <div className="page-actions">
-            <span
-              className={`badge ${
-                user?.isAuthorizedReviewer ? "badge-success" : "badge-gold"
-              }`}
-            >
-              {user?.isAuthorizedReviewer
-                ? "Authorized Paper Reviewer"
-                : "Colloquium Panelist"}
-            </span>
-          </div>
+          <span
+            className={`badge ${
+              user?.isAuthorizedReviewer ? "badge-success" : "badge-gold"
+            }`}
+          >
+            {user?.isAuthorizedReviewer ? "Reviewer" : "Panelist"}
+          </span>
         </div>
+
+        <p>
+          Review student research submissions, evaluate CICS colloquium entries, and browse the BSIT & BSIS archive.
+        </p>
       </section>
 
       {error && (
@@ -103,28 +104,87 @@ function FacultyDashboard() {
 
       <section className="stat-grid stat-grid-3">
         <article className="stat-card">
-          <span className="stat-label">Pending Paper Reviews</span>
-          <strong className="stat-value">
+          <div className="stat-card-top">
+            <span className="stat-card-label">Pending Reviews</span>
+            <span className="stat-card-icon" aria-hidden="true">
+              <ShieldIcon size={17} />
+            </span>
+          </div>
+          <strong className="stat-card-value">
             {user?.isAuthorizedReviewer ? pendingItems.length : "—"}
           </strong>
-          <span className="stat-sub">
+          <span className="stat-card-note">
             {user?.isAuthorizedReviewer
-              ? "Awaiting approval sheet & duplicate verification"
-              : "Review authorization controlled by Admin"}
+              ? "Awaiting approval check"
+              : "Managed by Admin"}
           </span>
         </article>
 
         <article className="stat-card">
-          <span className="stat-label">Colloquium Events</span>
-          <strong className="stat-value">{events.length}</strong>
-          <span className="stat-sub">Research congress & oral defense schedules</span>
+          <div className="stat-card-top">
+            <span className="stat-card-label">Colloquium</span>
+            <span className="stat-card-icon" aria-hidden="true">
+              <RibbonIcon size={17} />
+            </span>
+          </div>
+          <strong className="stat-card-value">{events.length}</strong>
+          <span className="stat-card-note">Congress &amp; schedules</span>
         </article>
 
         <article className="stat-card">
-          <span className="stat-label">Approved Archive</span>
-          <strong className="stat-value">{archiveCount}</strong>
-          <span className="stat-sub">Published BSIT & BSIS research studies</span>
+          <div className="stat-card-horizontal-body">
+            <span className="stat-card-label">Approved Archive</span>
+            <span className="stat-card-note">Published BSIT &amp; BSIS studies</span>
+          </div>
+          <div className="stat-card-horizontal-aside">
+            <strong className="stat-card-value">{archiveCount}</strong>
+            <span className="stat-card-icon" aria-hidden="true">
+              <PapersIcon size={17} />
+            </span>
+          </div>
         </article>
+      </section>
+
+      <section className="quick-actions-row">
+        <Link to="/faculty/reviews" className="quick-action-card">
+          <span className="quick-action-icon">
+            <ShieldIcon size={18} />
+          </span>
+          <div>
+            <strong>Review Queue</strong>
+            <span>{user?.isAuthorizedReviewer ? `${pendingItems.length} pending` : "Faculty access"}</span>
+          </div>
+        </Link>
+
+        <Link to="/faculty/colloquium" className="quick-action-card">
+          <span className="quick-action-icon">
+            <RibbonIcon size={18} />
+          </span>
+          <div>
+            <strong>Colloquium</strong>
+            <span>Evaluations &amp; Q&amp;A</span>
+          </div>
+        </Link>
+
+        <Link to="/papers" className="quick-action-card">
+          <span className="quick-action-icon">
+            <SearchIcon size={18} />
+          </span>
+          <div>
+            <strong>Browse Papers</strong>
+            <span>BSIT &amp; BSIS archive</span>
+          </div>
+        </Link>
+
+        <Link to="/submit-paper" className="quick-action-card">
+          <span className="quick-action-icon">
+            <UploadCloudIcon size={18} />
+          </span>
+          <div>
+            <strong>Submit Paper</strong>
+            <span>Upload research</span>
+          </div>
+        </Link>
       </section>
 
       {loading ? (

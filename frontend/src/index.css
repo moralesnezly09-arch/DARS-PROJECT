@@ -1166,18 +1166,21 @@ textarea {
   gap: 14px;
 }
 
-.student-hero-banner {
+.student-hero-banner,
+.dashboard-hero {
   border-top: none;
   border-radius: 16px;
 }
 
-.student-hero-top {
+.student-hero-top,
+.dashboard-hero-top {
   flex-wrap: nowrap;
   align-items: center;
   gap: 10px;
 }
 
-.student-hero-brand {
+.student-hero-brand,
+.dashboard-hero-brand {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -1185,7 +1188,8 @@ textarea {
   flex: 1;
 }
 
-.student-hero-logo {
+.student-hero-logo,
+.dashboard-hero-logo {
   width: 44px;
   height: 44px;
   border-radius: 11px;
@@ -1195,7 +1199,8 @@ textarea {
   flex-shrink: 0;
 }
 
-.student-hero-top .badge {
+.student-hero-top .badge,
+.dashboard-hero-top .badge {
   flex-shrink: 0;
 }
 
@@ -2950,6 +2955,21 @@ textarea {
   color: var(--text-muted);
 }
 
+.stat-card-horizontal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.stat-card-horizontal-aside {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+}
+
 .analytics-two-col {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3755,11 +3775,30 @@ textarea {
 
   .stat-grid-3 > .stat-card:last-child {
     grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
   }
 
   .stat-card {
     padding: 13px 14px;
     gap: 4px;
+    border-radius: 14px;
+  }
+
+  .stat-card-horizontal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .stat-card-horizontal-aside {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
   }
 
   .stat-card-icon {
@@ -3791,32 +3830,26 @@ textarea {
   }
 
   .quick-action-card {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 13px;
-    gap: 8px;
-  }
-
-  .student-quick-actions .quick-action-card {
     flex-direction: row;
     align-items: center;
     padding: 12px 11px;
     gap: 10px;
     border-radius: 14px;
+    box-shadow: var(--shadow-xs);
   }
 
-  .student-quick-actions .quick-action-icon {
+  .quick-action-icon {
     width: 36px;
     height: 36px;
     border-radius: 10px;
   }
 
-  .student-quick-actions .quick-action-card strong {
+  .quick-action-card > div strong {
     font-size: 0.83rem;
     line-height: 1.2;
   }
 
-  .student-quick-actions .quick-action-card > div > span {
+  .quick-action-card > div span {
     font-size: 0.72rem;
     line-height: 1.25;
   }
