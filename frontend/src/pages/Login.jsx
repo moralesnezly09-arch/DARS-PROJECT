@@ -121,12 +121,23 @@ function Login() {
           {loading ? "Signing in..." : "Log In"}
         </button>
 
-        <div className="auth-note">
-          <strong>Account Access:</strong> Use your registered CICS Student or Faculty email. Forgot your password? Select <strong>Forgot password?</strong> above to receive an email OTP reset code.
-        </div>
-
         <div className="auth-footer">
           Need an account? <Link to="/register">Register (Student / Faculty)</Link>
+        </div>
+
+        <div className="auth-guide-box">
+          <div className="auth-guide-title">How to Register &amp; Log In</div>
+          <ul className="auth-guide-list">
+            <li>
+              <strong>Students (BSIT / BSIS):</strong> Click <strong>Register</strong>, fill in your Student ID, program, and active email, then verify with the <strong>6-digit email OTP</strong>.
+            </li>
+            <li>
+              <strong>Faculty Reviewers:</strong> Select the <strong>Faculty Reviewer</strong> tab on registration for Colloquium access (paper approval requires Admin authorization).
+            </li>
+            <li>
+              <strong>Sign In &amp; Recovery:</strong> Log in with your registered email and password, or click <strong>Forgot password?</strong> to reset via OTP.
+            </li>
+          </ul>
         </div>
       </form>
     </div>

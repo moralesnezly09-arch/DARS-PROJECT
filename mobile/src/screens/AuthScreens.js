@@ -186,19 +186,6 @@ export function LoginScreen({ onNavigate }) {
 
       <Button title="Log In" onPress={handleLogin} loading={loading} />
 
-      <View
-        style={[
-          styles.authNote,
-          { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
-        ]}
-      >
-        <Text style={{ fontSize: 12, lineHeight: 17, color: colors.textMuted }}>
-          <Text style={{ fontWeight: "700", color: colors.text }}>Account Access: </Text>
-          Sign in with your registered CICS Student or Faculty email. Forgot your password? Tap{" "}
-          <Text style={{ fontWeight: "700", color: colors.text }}>Forgot password?</Text> above for an email OTP reset code.
-        </Text>
-      </View>
-
       <View style={[styles.footerRow, { borderTopColor: colors.border }]}>
         <Text style={{ color: colors.textMuted, fontSize: 13 }}>
           Need an account?
@@ -208,6 +195,37 @@ export function LoginScreen({ onNavigate }) {
             Register here
           </Text>
         </TouchableOpacity>
+      </View>
+
+      <View
+        style={[
+          styles.authNote,
+          { backgroundColor: colors.surfaceMuted, borderColor: colors.border, gap: 5 },
+        ]}
+      >
+        <Text
+          style={{
+            fontSize: 11,
+            fontWeight: "700",
+            letterSpacing: 0.6,
+            textTransform: "uppercase",
+            color: colors.maroon,
+          }}
+        >
+          How to Register &amp; Log In
+        </Text>
+        <Text style={{ fontSize: 11.5, lineHeight: 17, color: colors.textMuted }}>
+          • <Text style={{ fontWeight: "700", color: colors.text }}>Students (BSIT / BSIS):</Text> Tap{" "}
+          <Text style={{ fontWeight: "700", color: colors.text }}>Register here</Text>, enter your Student ID, program, and email, then verify with the 6-digit OTP code.
+        </Text>
+        <Text style={{ fontSize: 11.5, lineHeight: 17, color: colors.textMuted }}>
+          • <Text style={{ fontWeight: "700", color: colors.text }}>Faculty Reviewers:</Text> Pick{" "}
+          <Text style={{ fontWeight: "700", color: colors.text }}>Faculty Account</Text> when registering (paper review requires Admin authorization).
+        </Text>
+        <Text style={{ fontSize: 11.5, lineHeight: 17, color: colors.textMuted }}>
+          • <Text style={{ fontWeight: "700", color: colors.text }}>Password Recovery:</Text> Use{" "}
+          <Text style={{ fontWeight: "700", color: colors.text }}>Forgot password?</Text> above to reset via email OTP.
+        </Text>
       </View>
     </AuthLayout>
   );
