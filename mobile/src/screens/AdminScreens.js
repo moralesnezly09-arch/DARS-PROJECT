@@ -40,51 +40,8 @@ import {
 const SIDEBAR_BG = require("../../assets/sidebar-bg.png");
 const CICS_LOGO = require("../../assets/logo.jpg");
 
-function StatTile({ label, value, note, icon, fullWidth = false }) {
+function StatTile({ label, value, note, icon }) {
   const { colors } = useApp();
-  if (fullWidth) {
-    return (
-      <Card
-        style={{
-          width: "100%",
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          borderTopWidth: 3,
-          borderTopColor: colors.maroon,
-        }}
-      >
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text style={{ fontSize: 10.5, fontWeight: "700", color: colors.textMuted, letterSpacing: 0.6 }}>
-            {label}
-          </Text>
-          {note ? (
-            <Text style={{ fontSize: 11.5, color: colors.textMuted }}>{note}</Text>
-          ) : null}
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Text style={{ fontSize: 25, fontWeight: "700", color: colors.maroon }}>
-            {Number(value || 0).toLocaleString()}
-          </Text>
-          {icon ? (
-            <View
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 9,
-                backgroundColor: colors.maroonSoft,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Ionicons name={icon} size={16} color={colors.maroon} />
-            </View>
-          ) : null}
-        </View>
-      </Card>
-    );
-  }
   return (
     <Card
       style={{
@@ -215,9 +172,14 @@ export function AdminDashboardScreen({ onNavigate }) {
             <StatTile
               label="NEW THIS MONTH"
               value={data?.newStudentsThisMonth}
-              note="Current month signups"
+              note="Monthly signups"
               icon="person-add-outline"
-              fullWidth
+            />
+            <StatTile
+              label="PENDING REVIEWS"
+              value={data?.pendingPapersCount}
+              note="Awaiting approval"
+              icon="shield-checkmark-outline"
             />
           </View>
 

@@ -132,16 +132,14 @@ function FacultyDashboard() {
         </article>
 
         <article className="stat-card">
-          <div className="stat-card-horizontal-body">
+          <div className="stat-card-top">
             <span className="stat-card-label">Approved Archive</span>
-            <span className="stat-card-note">Published BSIT &amp; BSIS studies</span>
-          </div>
-          <div className="stat-card-horizontal-aside">
-            <strong className="stat-card-value">{archiveCount}</strong>
             <span className="stat-card-icon" aria-hidden="true">
               <PapersIcon size={17} />
             </span>
           </div>
+          <strong className="stat-card-value">{archiveCount}</strong>
+          <span className="stat-card-note">BSIT &amp; BSIS studies</span>
         </article>
       </section>
 
