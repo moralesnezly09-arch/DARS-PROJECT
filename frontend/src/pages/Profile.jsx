@@ -4,7 +4,7 @@ import api, { getAssetUrl } from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { CICS_PROGRAMS } from "../constants/academic";
-import { LogoutIcon, MoonIcon, SunIcon } from "../components/Icons";
+import { EditIcon, LogoutIcon, MoonIcon, SunIcon } from "../components/Icons";
 
 function Profile() {
   const { user, updateUser, logout } = useAuth();
@@ -269,25 +269,16 @@ function Profile() {
             Manage your account information, password, and display preferences.
           </p>
         </div>
-
-        <button
-          type="button"
-          className="btn btn-danger-outline btn-sm"
-          onClick={handleLogout}
-        >
-          <LogoutIcon size={16} />
-          <span>Log Out</span>
-        </button>
       </div>
 
       <div className="profile-grid">
         <section className="panel">
-          <div className="panel-header">
-            <div>
+          <div className="panel-header profile-card-head">
+            <div style={{ minWidth: 0, flex: 1 }}>
               <h3>Profile Information</h3>
               <p>Update your personal details and avatar photo.</p>
             </div>
-            <span className="badge badge-maroon">
+            <span className="badge badge-maroon" style={{ flexShrink: 0 }}>
               {isStudent
                 ? "Student"
                 : isFaculty
@@ -320,14 +311,26 @@ function Profile() {
                 )}
               </div>
 
-              <div className="field" style={{ flex: 1 }}>
-                <label htmlFor="profile-photo">Profile Photo</label>
-                <input
-                  id="profile-photo"
-                  type="file"
-                  accept="image/png, image/jpeg, image/webp"
-                  onChange={handlePhotoChange}
-                />
+              <div className="profile-photo-meta">
+                <span className="profile-photo-label">Profile Photo</span>
+                <div className="profile-photo-actions">
+                  <label htmlFor="profile-photo" className="btn btn-secondary btn-sm">
+                    <EditIcon size={14} />
+                    <span>{photoFile ? "Change File" : "Change Photo"}</span>
+                  </label>
+                  <input
+                    id="profile-photo"
+                    type="file"
+                    accept="image/png, image/jpeg, image/webp"
+                    className="sr-only-input"
+                    onChange={handlePhotoChange}
+                  />
+                  {photoFile && (
+                    <span className="profile-photo-filename" title={photoFile.name}>
+                      {photoFile.name}
+                    </span>
+                  )}
+                </div>
                 <p className="field-hint">JPG, PNG, or WEBP (Max 5MB).</p>
               </div>
             </div>
@@ -483,7 +486,11 @@ function Profile() {
             </div>
 
             <div className="form-actions" style={{ marginTop: 16 }}>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
+              <button
+                type="submit"
+                className="btn btn-primary profile-submit-btn"
+                disabled={saving}
+              >
                 {saving ? "Saving..." : "Save Profile Changes"}
               </button>
             </div>
@@ -570,7 +577,7 @@ function Profile() {
 
               <button
                 type="submit"
-                className="btn btn-secondary"
+                className="btn btn-secondary profile-submit-btn"
                 disabled={pwSaving}
               >
                 {pwSaving ? "Updating..." : "Change Password"}
@@ -640,6 +647,35 @@ function Profile() {
                 onClick={togglePaperAlerts}
               >
                 {notifyNewPapers ? "Enabled" : "Muted"}
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                paddingTop: 12,
+                borderTop: "1px solid var(--border)",
+              }}
+            >
+              <div>
+                <strong style={{ display: "block", fontSize: "0.9rem" }}>
+                  Account Session
+                </strong>
+                <span className="field-hint">
+                  Sign out of DARS on this device
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-danger-outline btn-sm"
+                onClick={handleLogout}
+              >
+                <LogoutIcon size={15} />
+                <span>Log Out</span>
               </button>
             </div>
           </section>
