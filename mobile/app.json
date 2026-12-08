@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "com.zppsu.darscics",
-      "versionCode": 3,
+      "versionCode": 4,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#15273A",
