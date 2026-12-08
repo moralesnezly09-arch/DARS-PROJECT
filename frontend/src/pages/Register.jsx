@@ -4,6 +4,7 @@ import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { CICS_PROGRAMS } from "../constants/academic";
 import { EyeIcon } from "../components/Icons";
+import AuthGuideButton from "../components/AuthGuideButton";
 
 const ACADEMIC_RANKS = [
   "Instructor I",
@@ -350,18 +351,6 @@ function Register() {
           </p>
         </div>
 
-        <div className="auth-note">
-          {accountType === "student" ? (
-            <>
-              <strong>Student Verification:</strong> Enter your ZPPSU Student ID and active email. A 6-digit OTP verification code will be sent on the next step to activate your BSIT/BSIS account.
-            </>
-          ) : (
-            <>
-              <strong>Faculty Reviewer Registration:</strong> Your faculty account signs in immediately for CICS Colloquium access. Paper Review Queue approval requires CICS Administrator authorization.
-            </>
-          )}
-        </div>
-
         <button type="submit" className="btn btn-primary" disabled={loading}>
           {loading
             ? "Creating Account..."
@@ -373,6 +362,8 @@ function Register() {
         <div className="auth-footer">
           Already registered? <Link to="/login">Log In</Link>
         </div>
+
+        <AuthGuideButton />
       </form>
     </div>
   );

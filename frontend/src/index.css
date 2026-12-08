@@ -3497,6 +3497,31 @@ textarea {
   color: var(--text);
 }
 
+.auth-guide-trigger-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.auth-guide-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--maroon);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.auth-guide-trigger:hover {
+  border-color: var(--maroon);
+  background: var(--maroon-soft);
+}
+
 .auth-guide-box {
   padding: 12px 14px;
   border-radius: var(--radius-md);

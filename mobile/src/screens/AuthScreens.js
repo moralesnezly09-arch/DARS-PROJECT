@@ -3,6 +3,7 @@ import {
   Image,
   ImageBackground,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -19,6 +20,100 @@ import { AlertBox, Button, Card, InputField } from "../components/UI";
 
 const ZPPSU_LOGO = require("../../assets/logo.jpg");
 const SCHOOL_BG = require("../../assets/school-bg.jpg");
+
+function AuthGuideButton() {
+  const { colors } = useApp();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <TouchableOpacity
+        onPress={() => setOpen(true)}
+        style={[
+          styles.guideTrigger,
+          { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+        ]}
+        activeOpacity={0.8}
+      >
+        <Ionicons name="help-circle-outline" size={16} color={colors.maroon} />
+        <Text style={{ fontSize: 12.5, fontWeight: "700", color: colors.maroon }}>
+          How to Register &amp; Log In
+        </Text>
+      </TouchableOpacity>
+
+      <Modal
+        visible={open}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setOpen(false)}
+      >
+        <View style={styles.guideBackdrop}>
+          <View
+            style={[
+              styles.guideModalCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <View style={[styles.guideModalHead, { borderBottomColor: colors.border }]}>
+              <Text style={{ fontSize: 17, fontWeight: "700", color: colors.text }}>
+                How to Register &amp; Log In
+              </Text>
+              <TouchableOpacity onPress={() => setOpen(false)} hitSlop={8}>
+                <Ionicons name="close" size={22} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
+              <View
+                style={[
+                  styles.authNote,
+                  { backgroundColor: colors.surfaceMuted, borderColor: colors.border, gap: 4 },
+                ]}
+              >
+                <Text style={{ fontSize: 12, fontWeight: "700", color: colors.maroon }}>
+                  1. Student Account (BSIT / BSIS)
+                </Text>
+                <Text style={{ fontSize: 12.5, lineHeight: 18, color: colors.text }}>
+                  Tap Register here, stay on Student Account, enter your Student ID, full name, BSIT/BSIS program, active email, and an 8+ character password, then verify using the 6-digit email OTP code.
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.authNote,
+                  { backgroundColor: colors.surfaceMuted, borderColor: colors.border, gap: 4 },
+                ]}
+              >
+                <Text style={{ fontSize: 12, fontWeight: "700", color: colors.maroon }}>
+                  2. Faculty Reviewer Account
+                </Text>
+                <Text style={{ fontSize: 12.5, lineHeight: 18, color: colors.text }}>
+                  Switch to Faculty Account on registration and complete your rank, contact number, and birthday. Faculty accounts activate immediately for Colloquium; Review Queue approvals require CICS Admin authorization.
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.authNote,
+                  { backgroundColor: colors.surfaceMuted, borderColor: colors.border, gap: 4 },
+                ]}
+              >
+                <Text style={{ fontSize: 12, fontWeight: "700", color: colors.maroon }}>
+                  3. Sign In &amp; Password Recovery
+                </Text>
+                <Text style={{ fontSize: 12.5, lineHeight: 18, color: colors.text }}>
+                  Log in anytime with your registered email and password, or tap Forgot password? on the login card to reset via email OTP.
+                </Text>
+              </View>
+
+              <Button title="Got it" onPress={() => setOpen(false)} />
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
 
 function AuthLayout({ eyebrow, title, subtitle, children }) {
   const { theme, colors } = useApp();
@@ -197,36 +292,7 @@ export function LoginScreen({ onNavigate }) {
         </TouchableOpacity>
       </View>
 
-      <View
-        style={[
-          styles.authNote,
-          { backgroundColor: colors.surfaceMuted, borderColor: colors.border, gap: 5 },
-        ]}
-      >
-        <Text
-          style={{
-            fontSize: 11,
-            fontWeight: "700",
-            letterSpacing: 0.6,
-            textTransform: "uppercase",
-            color: colors.maroon,
-          }}
-        >
-          How to Register &amp; Log In
-        </Text>
-        <Text style={{ fontSize: 11.5, lineHeight: 17, color: colors.textMuted }}>
-          • <Text style={{ fontWeight: "700", color: colors.text }}>Students (BSIT / BSIS):</Text> Tap{" "}
-          <Text style={{ fontWeight: "700", color: colors.text }}>Register here</Text>, enter your Student ID, program, and email, then verify with the 6-digit OTP code.
-        </Text>
-        <Text style={{ fontSize: 11.5, lineHeight: 17, color: colors.textMuted }}>
-          • <Text style={{ fontWeight: "700", color: colors.text }}>Faculty Reviewers:</Text> Pick{" "}
-          <Text style={{ fontWeight: "700", color: colors.text }}>Faculty Account</Text> when registering (paper review requires Admin authorization).
-        </Text>
-        <Text style={{ fontSize: 11.5, lineHeight: 17, color: colors.textMuted }}>
-          • <Text style={{ fontWeight: "700", color: colors.text }}>Password Recovery:</Text> Use{" "}
-          <Text style={{ fontWeight: "700", color: colors.text }}>Forgot password?</Text> above to reset via email OTP.
-        </Text>
-      </View>
+      <AuthGuideButton />
     </AuthLayout>
   );
 }
@@ -484,22 +550,6 @@ export function RegisterScreen({ onNavigate, onStartOtp }) {
         }
       />
 
-      <View
-        style={[
-          styles.authNote,
-          { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
-        ]}
-      >
-        <Text style={{ fontSize: 12, lineHeight: 17, color: colors.textMuted }}>
-          <Text style={{ fontWeight: "700", color: colors.text }}>
-            {accountType === "faculty" ? "Faculty Access: " : "Email Verification: "}
-          </Text>
-          {accountType === "faculty"
-            ? "Your faculty account activates immediately for CICS Colloquium access. Paper Review Queue approvals require Admin authorization."
-            : "Enter your Student ID, CICS program (BSIT/BSIS), and active email. We will send a 6-digit OTP code next to verify your account."}
-        </Text>
-      </View>
-
       <Button
         title={
           accountType === "faculty"
@@ -520,6 +570,8 @@ export function RegisterScreen({ onNavigate, onStartOtp }) {
           </Text>
         </TouchableOpacity>
       </View>
+
+      <AuthGuideButton />
     </AuthLayout>
   );
 }
@@ -857,5 +909,38 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
+  },
+  guideTrigger: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  guideBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(18, 14, 16, 0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 16,
+  },
+  guideModalCard: {
+    width: "100%",
+    maxWidth: 440,
+    maxHeight: "85%",
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  guideModalHead: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
 });
