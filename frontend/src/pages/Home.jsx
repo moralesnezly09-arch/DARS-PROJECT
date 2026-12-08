@@ -4,11 +4,14 @@ import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import PaperCard from "../components/PaperCard";
 import {
+  ArrowRightIcon,
   BookmarkIcon,
   CategoriesIcon,
+  HistoryIcon,
   PapersIcon,
-  PlusIcon,
+  RibbonIcon,
   SearchIcon,
+  UploadCloudIcon,
 } from "../components/Icons";
 
 function Home() {
@@ -93,54 +96,139 @@ function Home() {
     }
   };
 
+  const handleClearSearchHistory = async () => {
+    try {
+      await api.delete("/users/search-history");
+      setSearchHistory([]);
+    } catch {
+      // ignore
+    }
+  };
+
   const firstName = user?.name?.trim()?.split(" ")[0] || "Student";
 
   return (
     <div className="page-stack">
       {/* 1. Welcome & Search */}
-      <section className="hero-banner">
-        <div className="hero-banner-top">
-          <div>
-            <span className="hero-eyebrow">CICS Research Archive</span>
-            <h2>Welcome, {firstName}</h2>
-            <p>
-              Search approved BSIT and BSIS student research papers or submit your own study.
-            </p>
+      <section className="hero-banner student-hero-banner">
+        <div className="hero-banner-top student-hero-top">
+          <div className="student-hero-brand">
+            <img src="/logo.jpg" alt="CICS Logo" className="student-hero-logo" />
+            <div style={{ minWidth: 0 }}>
+              <span className="hero-eyebrow">CICS Research Archive</span>
+              <h2>Welcome, {firstName}</h2>
+            </div>
           </div>
-          <div className="page-actions">
-            {user?.program && (
-              <span className="badge badge-maroon">{user.program}</span>
-            )}
-            <Link to="/submit-paper" className="btn btn-primary btn-sm">
-              Submit Paper
-            </Link>
-            <Link to="/my-submissions" className="btn btn-secondary btn-sm">
-              My Submissions
-            </Link>
-          </div>
+          {user?.program && (
+            <span className="badge badge-maroon">{user.program}</span>
+          )}
         </div>
 
-        <form className="hero-search-form" onSubmit={handleSearchSubmit}>
+        <p>
+          Discover approved BSIT and BSIS thesis and capstone studies, or submit your research.
+        </p>
+
+        <form className="hero-search-form student-hero-search-form" onSubmit={handleSearchSubmit}>
           <div className="hero-search-input-wrap">
             <SearchIcon size={18} />
             <input
               type="search"
               className="hero-search-input"
-              placeholder="Search research title, author, or keyword..."
+              placeholder="Search title, author, or keyword..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               aria-label="Search research papers"
             />
           </div>
-          <button type="submit" className="hero-search-btn">
-            Search
+          <button
+            type="submit"
+            className="hero-search-btn student-hero-search-btn"
+            aria-label="Search research papers"
+          >
+            <ArrowRightIcon size={18} />
           </button>
         </form>
+      </section>
 
-        {searchHistory.length > 0 && (
-          <div className="chip-row" style={{ alignItems: "center" }}>
-            <span className="field-hint">Recent:</span>
-            {searchHistory.slice(0, 5).map((term) => (
+      {/* 2. Quick Access Grid (3x2 horizontal tiles on mobile/tablet, 3x2 on desktop) */}
+      <section className="quick-actions-row quick-actions-3 student-quick-actions">
+        <Link to="/papers" className="quick-action-card">
+          <span className="quick-action-icon">
+            <PapersIcon size={18} />
+          </span>
+          <div>
+            <strong>Browse Papers</strong>
+            <span>Search & filter</span>
+          </div>
+        </Link>
+
+        <Link to="/bookmarks" className="quick-action-card">
+          <span className="quick-action-icon">
+            <BookmarkIcon size={18} />
+          </span>
+          <div>
+            <strong>Bookmarks</strong>
+            <span>{bookmarkCount} saved</span>
+          </div>
+        </Link>
+
+        <Link to="/categories" className="quick-action-card">
+          <span className="quick-action-icon">
+            <CategoriesIcon size={18} />
+          </span>
+          <div>
+            <strong>Categories</strong>
+            <span>BSIT & BSIS</span>
+          </div>
+        </Link>
+
+        <Link to="/activity-history" className="quick-action-card">
+          <span className="quick-action-icon">
+            <HistoryIcon size={18} />
+          </span>
+          <div>
+            <strong>Activity Log</strong>
+            <span>Recently viewed</span>
+          </div>
+        </Link>
+
+        <Link to="/submit-paper" className="quick-action-card">
+          <span className="quick-action-icon">
+            <UploadCloudIcon size={18} />
+          </span>
+          <div>
+            <strong>Submit Paper</strong>
+            <span>Proposal or Final</span>
+          </div>
+        </Link>
+
+        <Link to="/colloquium" className="quick-action-card">
+          <span className="quick-action-icon">
+            <RibbonIcon size={18} />
+          </span>
+          <div>
+            <strong>Colloquium</strong>
+            <span>Research Congress</span>
+          </div>
+        </Link>
+      </section>
+
+      {/* 3. Recent Searches Card */}
+      {searchHistory.length > 0 && (
+        <section className="panel recent-searches-panel">
+          <div className="section-header-row" style={{ marginBottom: 10 }}>
+            <h3 style={{ fontSize: "0.96rem" }}>Recent Searches</h3>
+            <button
+              type="button"
+              className="btn-link"
+              onClick={handleClearSearchHistory}
+            >
+              Clear
+            </button>
+          </div>
+
+          <div className="chip-row">
+            {searchHistory.slice(0, 6).map((term) => (
               <button
                 key={term}
                 type="button"
@@ -149,55 +237,13 @@ function Home() {
                   navigate(`/papers?search=${encodeURIComponent(term)}`)
                 }
               >
-                {term}
+                <SearchIcon size={13} />
+                <span>{term}</span>
               </button>
             ))}
           </div>
-        )}
-      </section>
-
-      {/* 2. Quick Access Grid (4-across desktop, 2x2 mobile/tablet) */}
-      <section className="quick-actions-row">
-        <Link to="/papers" className="quick-action-card">
-          <span className="quick-action-icon">
-            <PapersIcon size={19} />
-          </span>
-          <div>
-            <strong>All Research Papers</strong>
-            <span>Search & filter archive</span>
-          </div>
-        </Link>
-
-        <Link to="/submit-paper" className="quick-action-card">
-          <span className="quick-action-icon">
-            <PlusIcon size={19} />
-          </span>
-          <div>
-            <strong>Submit Research</strong>
-            <span>Upload paper & sheet</span>
-          </div>
-        </Link>
-
-        <Link to="/categories" className="quick-action-card">
-          <span className="quick-action-icon">
-            <CategoriesIcon size={19} />
-          </span>
-          <div>
-            <strong>Browse by Program</strong>
-            <span>BSIT & BSIS studies</span>
-          </div>
-        </Link>
-
-        <Link to="/bookmarks" className="quick-action-card">
-          <span className="quick-action-icon">
-            <BookmarkIcon size={19} />
-          </span>
-          <div>
-            <strong>Saved Bookmarks ({bookmarkCount})</strong>
-            <span>Your reading list</span>
-          </div>
-        </Link>
-      </section>
+        </section>
+      )}
 
       {error && (
         <div className="alert alert-error" role="alert">

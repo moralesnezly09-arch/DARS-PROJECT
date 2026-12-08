@@ -176,7 +176,7 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
         </View>
       </ImageBackground>
 
-      {/* Primary 2x2 Action Tiles */}
+      {/* 3x2 Quick Action Grid */}
       <View style={styles.quickRow}>
         <TouchableOpacity
           onPress={() => onGoToPapers({})}
@@ -186,16 +186,82 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
           ]}
         >
           <View style={[styles.quickIcon, { backgroundColor: colors.maroonSoft }]}>
-            <Ionicons name="library-outline" size={20} color={colors.maroon} />
+            <Ionicons name="document-text-outline" size={18} color={colors.maroon} />
           </View>
-          <Text style={[styles.quickTitle, { color: colors.text }]}>
-            Browse Archive
-          </Text>
-          <Text style={{ fontSize: 11.5, color: colors.textMuted }}>
-            Search BSIT & BSIS
-          </Text>
+          <View style={styles.quickTextWrap}>
+            <Text style={[styles.quickTitle, { color: colors.text }]} numberOfLines={1}>
+              Browse Papers
+            </Text>
+            <Text style={[styles.quickSubtitle, { color: colors.textMuted }]} numberOfLines={1}>
+              Search & filter
+            </Text>
+          </View>
         </TouchableOpacity>
 
+        <TouchableOpacity
+          onPress={() => onOpenRoute("bookmarks")}
+          style={[
+            styles.quickCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={[styles.quickIcon, { backgroundColor: colors.maroonSoft }]}>
+            <Ionicons name="bookmark-outline" size={18} color={colors.maroon} />
+          </View>
+          <View style={styles.quickTextWrap}>
+            <Text style={[styles.quickTitle, { color: colors.text }]} numberOfLines={1}>
+              Bookmarks
+            </Text>
+            <Text style={[styles.quickSubtitle, { color: colors.textMuted }]} numberOfLines={1}>
+              {bookmarkCount} saved
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.quickRow}>
+        <TouchableOpacity
+          onPress={() => onOpenRoute("categories")}
+          style={[
+            styles.quickCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={[styles.quickIcon, { backgroundColor: colors.maroonSoft }]}>
+            <Ionicons name="folder-outline" size={18} color={colors.maroon} />
+          </View>
+          <View style={styles.quickTextWrap}>
+            <Text style={[styles.quickTitle, { color: colors.text }]} numberOfLines={1}>
+              Categories
+            </Text>
+            <Text style={[styles.quickSubtitle, { color: colors.textMuted }]} numberOfLines={1}>
+              BSIT & BSIS
+            </Text>
+          </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => onOpenRoute("activity")}
+          style={[
+            styles.quickCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View style={[styles.quickIcon, { backgroundColor: colors.maroonSoft }]}>
+            <Ionicons name="time-outline" size={18} color={colors.maroon} />
+          </View>
+          <View style={styles.quickTextWrap}>
+            <Text style={[styles.quickTitle, { color: colors.text }]} numberOfLines={1}>
+              Activity Log
+            </Text>
+            <Text style={[styles.quickSubtitle, { color: colors.textMuted }]} numberOfLines={1}>
+              Recently viewed
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.quickRow}>
         <TouchableOpacity
           onPress={() => onOpenRoute("submit-paper")}
           style={[
@@ -204,34 +270,16 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
           ]}
         >
           <View style={[styles.quickIcon, { backgroundColor: colors.maroonSoft }]}>
-            <Ionicons name="cloud-upload-outline" size={20} color={colors.maroon} />
+            <Ionicons name="cloud-upload-outline" size={18} color={colors.maroon} />
           </View>
-          <Text style={[styles.quickTitle, { color: colors.text }]}>
-            Submit Study
-          </Text>
-          <Text style={{ fontSize: 11.5, color: colors.textMuted }}>
-            Proposal or Final
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.quickRow}>
-        <TouchableOpacity
-          onPress={() => onOpenRoute("bookmarks")}
-          style={[
-            styles.quickCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={[styles.quickIcon, { backgroundColor: colors.goldSoft }]}>
-            <Ionicons name="bookmark-outline" size={20} color={colors.warning} />
+          <View style={styles.quickTextWrap}>
+            <Text style={[styles.quickTitle, { color: colors.text }]} numberOfLines={1}>
+              Submit Paper
+            </Text>
+            <Text style={[styles.quickSubtitle, { color: colors.textMuted }]} numberOfLines={1}>
+              Proposal or Final
+            </Text>
           </View>
-          <Text style={[styles.quickTitle, { color: colors.text }]}>
-            Saved Papers
-          </Text>
-          <Text style={{ fontSize: 11.5, color: colors.textMuted }}>
-            {bookmarkCount} bookmarked
-          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -241,46 +289,19 @@ export function StudentHomeScreen({ onOpenPaper, onGoToPapers, onOpenRoute }) {
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          <View style={[styles.quickIcon, { backgroundColor: colors.goldSoft }]}>
-            <Ionicons name="ribbon-outline" size={20} color={colors.warning} />
+          <View style={[styles.quickIcon, { backgroundColor: colors.maroonSoft }]}>
+            <Ionicons name="ribbon-outline" size={18} color={colors.maroon} />
           </View>
-          <Text style={[styles.quickTitle, { color: colors.text }]}>
-            Colloquium
-          </Text>
-          <Text style={{ fontSize: 11.5, color: colors.textMuted }}>
-            Research Congress
-          </Text>
+          <View style={styles.quickTextWrap}>
+            <Text style={[styles.quickTitle, { color: colors.text }]} numberOfLines={1}>
+              Colloquium
+            </Text>
+            <Text style={[styles.quickSubtitle, { color: colors.textMuted }]} numberOfLines={2}>
+              Research Congress
+            </Text>
+          </View>
         </TouchableOpacity>
       </View>
-
-      {/* Horizontal Program & Quick Shortcuts Strip */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
-      >
-        {[
-          { label: "BSIT Studies", icon: "laptop-outline", action: () => onGoToPapers({ course: "BSIT" }) },
-          { label: "BSIS Studies", icon: "analytics-outline", action: () => onGoToPapers({ course: "BSIS" }) },
-          { label: "My Submissions", icon: "folder-open-outline", action: () => onOpenRoute("my-submissions") },
-          { label: "Programs", icon: "grid-outline", action: () => onOpenRoute("categories") },
-          { label: "Recent Views", icon: "time-outline", action: () => onOpenRoute("activity") },
-        ].map((item) => (
-          <TouchableOpacity
-            key={item.label}
-            onPress={item.action}
-            style={[
-              styles.shortcutPill,
-              { backgroundColor: colors.surface, borderColor: colors.borderStrong },
-            ]}
-          >
-            <Ionicons name={item.icon} size={15} color={colors.maroon} />
-            <Text style={{ fontSize: 12.5, fontWeight: "700", color: colors.text }}>
-              {item.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
 
       {/* Search History */}
       {searchHistory.length > 0 ? (
@@ -1336,9 +1357,12 @@ const styles = StyleSheet.create({
   quickCard: {
     flex: 1,
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
-    gap: 6,
+    borderRadius: 15,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
     ...Platform.select({
       ios: {
         shadowColor: "#1F3142",
@@ -1355,16 +1379,25 @@ const styles = StyleSheet.create({
     }),
   },
   quickIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 2,
+    flexShrink: 0,
+  },
+  quickTextWrap: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
   },
   quickTitle: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: "700",
+  },
+  quickSubtitle: {
+    fontSize: 11,
+    lineHeight: 14,
   },
   shortcutPill: {
     flexDirection: "row",

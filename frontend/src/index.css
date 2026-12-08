@@ -1166,6 +1166,64 @@ textarea {
   gap: 14px;
 }
 
+.student-hero-banner {
+  border-top: none;
+  border-radius: 16px;
+}
+
+.student-hero-top {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.student-hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.student-hero-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  object-fit: cover;
+  border: 1.5px solid rgba(142, 174, 193, 0.8);
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.student-hero-top .badge {
+  flex-shrink: 0;
+}
+
+.student-hero-search-btn {
+  width: 46px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+}
+
+.student-hero-banner .hero-search-input {
+  background: #ffffff;
+  color: #17222d;
+  border-radius: var(--radius-md);
+}
+
+.student-quick-actions .quick-action-card {
+  border-radius: 15px;
+  box-shadow: var(--shadow-xs);
+}
+
+.recent-searches-panel {
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+
 .hero-eyebrow {
   font-size: 0.72rem;
   font-weight: 700;
@@ -1303,6 +1361,11 @@ textarea {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.quick-action-card > div {
+  min-width: 0;
+  flex: 1;
 }
 
 .quick-action-card > div strong {
@@ -3595,6 +3658,12 @@ textarea {
     align-items: stretch;
   }
 
+  .student-hero-search-form {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
   .pdf-frame {
     height: 55vh;
     min-height: 320px;
@@ -3668,6 +3737,30 @@ textarea {
     align-items: flex-start;
     padding: 13px;
     gap: 8px;
+  }
+
+  .student-quick-actions .quick-action-card {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 11px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .student-quick-actions .quick-action-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .student-quick-actions .quick-action-card strong {
+    font-size: 0.83rem;
+    line-height: 1.2;
+  }
+
+  .student-quick-actions .quick-action-card > div > span {
+    font-size: 0.72rem;
+    line-height: 1.25;
   }
 
   .topbar {

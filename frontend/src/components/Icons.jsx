@@ -246,3 +246,25 @@ export const ShieldIcon = ({ size = 17 }) => (
     <path d="m9 12 2 2 4-4" />
   </Svg>
 );
+
+export const UploadCloudIcon = ({ size = 18 }) => (
+  <Svg size={size}>
+    <path d="M16 16l-4-4-4 4" />
+    <path d="M12 12v9" />
+    <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
+  </Svg>
+);
+
+export const RibbonIcon = ({ size = 18 }) => (
+  <Svg size={size}>
+    <circle cx="12" cy="8.5" r="5" />
+    <path d="M9.5 13 8 21l4-2.2L16 21l-1.5-8" />
+  </Svg>
+);
+
+export const ArrowRightIcon = ({ size = 18 }) => (
+  <Svg size={size}>
+    <path d="M5 12h14" />
+    <path d="m13 6 6 6-6 6" />
+  </Svg>
+);
