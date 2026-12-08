@@ -186,6 +186,19 @@ export function LoginScreen({ onNavigate }) {
 
       <Button title="Log In" onPress={handleLogin} loading={loading} />
 
+      <View
+        style={[
+          styles.authNote,
+          { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+        ]}
+      >
+        <Text style={{ fontSize: 12, lineHeight: 17, color: colors.textMuted }}>
+          <Text style={{ fontWeight: "700", color: colors.text }}>Account Access: </Text>
+          Sign in with your registered CICS Student or Faculty email. Forgot your password? Tap{" "}
+          <Text style={{ fontWeight: "700", color: colors.text }}>Forgot password?</Text> above for an email OTP reset code.
+        </Text>
+      </View>
+
       <View style={[styles.footerRow, { borderTopColor: colors.border }]}>
         <Text style={{ color: colors.textMuted, fontSize: 13 }}>
           Need an account?
@@ -452,6 +465,22 @@ export function RegisterScreen({ onNavigate, onStartOtp }) {
           </TouchableOpacity>
         }
       />
+
+      <View
+        style={[
+          styles.authNote,
+          { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+        ]}
+      >
+        <Text style={{ fontSize: 12, lineHeight: 17, color: colors.textMuted }}>
+          <Text style={{ fontWeight: "700", color: colors.text }}>
+            {accountType === "faculty" ? "Faculty Access: " : "Email Verification: "}
+          </Text>
+          {accountType === "faculty"
+            ? "Your faculty account activates immediately for CICS Colloquium access. Paper Review Queue approvals require Admin authorization."
+            : "Enter your Student ID, CICS program (BSIT/BSIS), and active email. We will send a 6-digit OTP code next to verify your account."}
+        </Text>
+      </View>
 
       <Button
         title={
@@ -804,5 +833,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  authNote: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
 });

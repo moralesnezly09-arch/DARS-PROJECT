@@ -121,6 +121,10 @@ function Login() {
           {loading ? "Signing in..." : "Log In"}
         </button>
 
+        <div className="auth-note">
+          <strong>Account Access:</strong> Use your registered CICS Student or Faculty email. Forgot your password? Select <strong>Forgot password?</strong> above to receive an email OTP reset code.
+        </div>
+
         <div className="auth-footer">
           Need an account? <Link to="/register">Register (Student / Faculty)</Link>
         </div>

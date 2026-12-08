@@ -350,6 +350,18 @@ function Register() {
           </p>
         </div>
 
+        <div className="auth-note">
+          {accountType === "student" ? (
+            <>
+              <strong>Student Verification:</strong> Enter your ZPPSU Student ID and active email. A 6-digit OTP verification code will be sent on the next step to activate your BSIT/BSIS account.
+            </>
+          ) : (
+            <>
+              <strong>Faculty Reviewer Registration:</strong> Your faculty account signs in immediately for CICS Colloquium access. Paper Review Queue approval requires CICS Administrator authorization.
+            </>
+          )}
+        </div>
+
         <button type="submit" className="btn btn-primary" disabled={loading}>
           {loading
             ? "Creating Account..."

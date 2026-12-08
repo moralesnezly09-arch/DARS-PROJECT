@@ -12,29 +12,29 @@ const router = express.Router();
 ========================================= */
 
 const DEFAULTS = {
-  help: `Getting Started & Registration
+  help: `Navigating Your Dashboard
 
-To create a student account, select "Register here" on the Login screen and enter your Student ID, full name, email address, CICS program (BSIT or BSIS), year level, and an 8-character password. Verify your email using the OTP code sent to you before signing in. Faculty accounts are provisioned by the CICS Administrator.
+Use your Home dashboard to jump straight to approved BSIT & BSIS studies, Recent Searches, Bookmarks, Submissions, Colloquium schedules, or Admin/Faculty tools based on your role.
 
 Searching & Browsing Research Papers
 
-Use the Home search bar or open Research Papers to search approved studies by title, author, or keyword. You can filter results by program (BSIT or BSIS), publication year, semester, or sort order, or browse Categories for program overviews.
+Open Research Papers or use the Home search bar to look up studies by title, author, or keyword. Narrow results by program (BSIT or BSIS), publication year, semester, or sort order, or browse Categories for program-grouped studies.
 
 Reading PDFs, Citations & Bookmarks
 
-Open any research paper to read its abstract, preview or download the full PDF manuscript, and copy formatted APA or MLA citations. Tap the bookmark icon to save studies to Bookmarks, and revisit your past views anytime under Activity History.
+Select any paper to read its abstract, preview or download the full PDF manuscript, and copy formatted APA or MLA citations. Tap Bookmark to save papers for later, and review previously opened studies under Activity History.
 
 Submitting a Research Paper
 
-Go to Submit Paper to upload either a Proposal or Final Defended research study. Fill in your study details, keywords, academic year, and semester, attach your PDF manuscript (and approval sheet photo if required), and run the built-in similarity check before submitting. Track approval status under My Submissions.
+Open Submit Paper to upload either a Proposal or Final Defended research study. Enter your title, authors, abstract, keywords, program, year, and semester, attach your PDF manuscript (and approval sheet photo when required), and check the built-in similarity report before submitting. Track approval status anytime in My Submissions.
 
-Faculty Review & Colloquium
+Faculty Review Queue & CICS Colloquium
 
-Authorized CICS faculty reviewers evaluate incoming submissions in the Review Queue. All students, faculty, and administrators can open Colloquium to view CICS Research Congress schedules, venues, presentation time slots, RSVP attendance, live updates, and Session Q&A.
+Authorized CICS faculty reviewers inspect incoming submissions in the Review Queue. All users can open Colloquium to view CICS Research Congress events, venues, presentation schedules, RSVP attendance, live announcements, and Session Q&A.
 
-Messages, Notifications & Account
+Messages, Notifications & Profile Settings
 
-Use Messages to chat directly with the DARS Administrator for support. Check the bell icon for Notifications about paper reviews, messages, and colloquium updates. Open Profile & Settings to update your photo, profile details, or switch between Light and Dark mode. If you forget your password, click "Forgot password?" on the Login page for OTP recovery.`,
+Use Messages to chat directly with the DARS Administrator for assistance. Check the bell icon for Notifications about paper reviews, messages, and colloquium alerts. Open Profile & Settings to update your name, avatar, or password, or toggle between Light and Dark mode.`,
 
   about: `Digital Archiving and Retrieval System (DARS)
 

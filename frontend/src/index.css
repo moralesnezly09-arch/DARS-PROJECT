@@ -3432,6 +3432,20 @@ textarea {
   border-top: 1px solid var(--border);
 }
 
+.auth-note {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.auth-note strong {
+  color: var(--text);
+}
+
 .auth-footer a {
   font-weight: 600;
 }
