@@ -1201,9 +1201,42 @@ export function ContentScreen({ contentKey, onBack }) {
         {loading ? (
           <Text style={{ color: colors.textMuted }}>Loading...</Text>
         ) : (
-          <Text style={{ color: colors.text, fontSize: 14, lineHeight: 22 }}>
-            {body}
-          </Text>
+          <View style={{ gap: 10 }}>
+            {String(body || "")
+              .split(/\n\s*\n/)
+              .map((block) => block.trim())
+              .filter(Boolean)
+              .map((block, idx) => {
+                const isHeading =
+                  !block.includes("\n") &&
+                  block.length <= 60 &&
+                  !block.endsWith(".");
+                return isHeading ? (
+                  <Text
+                    key={idx}
+                    style={{
+                      color: colors.maroon,
+                      fontSize: 16,
+                      fontWeight: "700",
+                      marginTop: idx === 0 ? 0 : 6,
+                    }}
+                  >
+                    {block}
+                  </Text>
+                ) : (
+                  <Text
+                    key={idx}
+                    style={{
+                      color: colors.text,
+                      fontSize: 14,
+                      lineHeight: 22,
+                    }}
+                  >
+                    {block}
+                  </Text>
+                );
+              })}
+          </View>
         )}
       </Card>
     </PageScroll>

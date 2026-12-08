@@ -6,7 +6,7 @@ function HelpGuide() {
       contentKey="help"
       eyebrow="Resources"
       title={"Help & User Guide"}
-      subtitle="Quick answers to common questions about using DARS."
+      subtitle="Step-by-step guide to using DARS across Web and Mobile."
     />
   );
 }

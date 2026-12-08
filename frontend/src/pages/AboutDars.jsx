@@ -7,7 +7,7 @@ function AboutDars() {
       contentKey="about"
       eyebrow="ABOUT THE SYSTEM"
       title="About DARS"
-      subtitle="A Digital Archiving and Retrieval System for Student Research Papers"
+      subtitle="ZPPSU College of Information and Computing Sciences (CICS) — Digital Archiving and Retrieval System"
       pageClassName="about-dars-page"
     />
   );
