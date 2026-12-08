@@ -23,7 +23,14 @@ function StudentChat() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const bottomRef = useRef(null);
-  const scrollToBottom = useChatViewport(bottomRef);
+  const messagesAreaRef = useRef(null);
+  const chatMessages = conversation?.messages || [];
+  const scrollToBottom = useChatViewport(
+    bottomRef,
+    messagesAreaRef,
+    chatMessages.length,
+    loading
+  );
 
   const loadConversation = async () => {
     try {
@@ -46,10 +53,6 @@ function StudentChat() {
   useEffect(() => {
     loadConversation();
   }, []);
-
-  useEffect(() => {
-    scrollToBottom("smooth");
-  }, [conversation?.messages?.length, scrollToBottom]);
 
   const handleSend = async (event) => {
     event.preventDefault();
@@ -97,8 +100,6 @@ function StudentChat() {
     }
   };
 
-  const chatMessages = conversation?.messages || [];
-
   return (
     <div className="page-stack chat-page-stack">
       <div>
@@ -140,7 +141,7 @@ function StudentChat() {
           )}
         </div>
 
-        <div className="chat-messages-area">
+        <div className="chat-messages-area" ref={messagesAreaRef}>
           {loading ? (
             <p className="field-hint">Loading conversation...</p>
           ) : chatMessages.length === 0 ? (

@@ -30,7 +30,14 @@ function MessageChat() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const bottomRef = useRef(null);
-  const scrollToBottom = useChatViewport(bottomRef);
+  const messagesAreaRef = useRef(null);
+  const chatMessages = conversation?.messages || [];
+  const scrollToBottom = useChatViewport(
+    bottomRef,
+    messagesAreaRef,
+    chatMessages.length,
+    loading
+  );
 
   const loadChat = async () => {
     try {
@@ -54,12 +61,9 @@ function MessageChat() {
       navigate("/messages", { replace: true });
       return;
     }
+    setLoading(true);
     loadChat();
   }, [studentId, user?.role]);
-
-  useEffect(() => {
-    scrollToBottom("smooth");
-  }, [conversation?.messages?.length, scrollToBottom]);
 
   const sendReply = async (event) => {
     event.preventDefault();
@@ -104,8 +108,19 @@ function MessageChat() {
 
   if (loading) {
     return (
-      <div className="panel">
-        <p className="field-hint">Loading student conversation...</p>
+      <div className="page-stack chat-page-stack">
+        <div>
+          <button
+            type="button"
+            className="btn-link"
+            onClick={() => navigate("/admin/messages")}
+          >
+            ← Back to Student Inbox
+          </button>
+        </div>
+        <div className="panel">
+          <p className="field-hint">Loading student conversation...</p>
+        </div>
       </div>
     );
   }
@@ -165,7 +180,7 @@ function MessageChat() {
             </button>
           </div>
 
-          <div className="chat-messages-area">
+          <div className="chat-messages-area" ref={messagesAreaRef}>
             {conversation.messages?.length ? (
               conversation.messages.map((item) => {
                 const isMine = item.senderRole === "admin";

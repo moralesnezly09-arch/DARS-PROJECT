@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
+  FlatList,
   Image,
   Keyboard,
   KeyboardAvoidingView,
@@ -543,8 +544,8 @@ export function ChatScreen({ target, onBack }) {
 
   const scrollToLatest = (animated = true) => {
     setTimeout(() => {
-      scrollRef.current?.scrollToEnd({ animated });
-    }, 80);
+      scrollRef.current?.scrollToOffset({ offset: 0, animated });
+    }, 60);
   };
 
   const loadChat = async () => {
@@ -573,12 +574,6 @@ export function ChatScreen({ target, onBack }) {
   useEffect(() => {
     loadChat();
   }, [target?.studentId]);
-
-  useEffect(() => {
-    if (!loading) {
-      scrollToLatest(false);
-    }
-  }, [loading, conversation?.messages?.length]);
 
   useEffect(() => {
     if (Platform.OS === "web") return undefined;
@@ -630,6 +625,7 @@ export function ChatScreen({ target, onBack }) {
       }
       setText("");
       await loadChat();
+      scrollToLatest(true);
     } finally {
       setSending(false);
     }
@@ -645,6 +641,7 @@ export function ChatScreen({ target, onBack }) {
   };
 
   const messages = conversation?.messages || [];
+  const reversedMessages = useMemo(() => [...messages].reverse(), [messages]);
 
   return (
     <KeyboardAvoidingView
@@ -690,33 +687,39 @@ export function ChatScreen({ target, onBack }) {
         ) : null}
       </View>
 
-      <ScrollView
-        ref={scrollRef}
-        style={{ flex: 1 }}
-        contentContainerStyle={[
-          styles.chatScroll,
-          { flexGrow: 1, justifyContent: messages.length === 0 ? "center" : "flex-end" },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
-      >
-        {loading ? (
-          <Text style={{ color: colors.textMuted }}>Loading conversation...</Text>
-        ) : messages.length === 0 ? (
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: "center", padding: 16 }}>
+          <Text style={{ color: colors.textMuted, textAlign: "center" }}>
+            Loading conversation...
+          </Text>
+        </View>
+      ) : messages.length === 0 ? (
+        <View style={{ flex: 1, justifyContent: "center", padding: 16 }}>
           <EmptyBox
             icon="chatbubble-ellipses-outline"
             title="Start a Conversation"
             description="Send a message below to reach support."
           />
-        ) : (
-          messages.map((item) => {
+        </View>
+      ) : (
+        <FlatList
+          ref={scrollRef}
+          style={{ flex: 1 }}
+          data={reversedMessages}
+          inverted
+          keyExtractor={(item, idx) => item._id || String(idx)}
+          contentContainerStyle={[
+            styles.chatScroll,
+            { flexGrow: 1, justifyContent: "flex-end" },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          renderItem={({ item }) => {
             const isMine = isAdmin
               ? item.senderRole === "admin"
               : item.senderRole === "student";
             return (
               <View
-                key={item._id}
                 style={[
                   styles.bubble,
                   {
@@ -746,9 +749,9 @@ export function ChatScreen({ target, onBack }) {
                 </Text>
               </View>
             );
-          })
-        )}
-      </ScrollView>
+          }}
+        />
+      )}
 
       <View
         style={[

@@ -1,19 +1,63 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 /**
  * Keeps full-screen chat views sized to the active visual viewport so mobile
- * keyboards push the compose bar up and keep the latest messages in view.
+ * keyboards push the compose bar up, and opens directly at the latest message.
  */
-export function useChatViewport(bottomRef) {
+export function useChatViewport(bottomRef, containerRef, itemCount = 0, loading = false) {
+  const hasInitialSnapRef = useRef(false);
+  const prevCountRef = useRef(0);
+
+  const snapToBottom = useCallback(() => {
+    const el = containerRef?.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    bottomRef?.current?.scrollIntoView({ behavior: "auto", block: "end" });
+  }, [bottomRef, containerRef]);
+
   const scrollToBottom = useCallback(
     (behavior = "smooth") => {
       if (typeof window === "undefined") return;
+      if (behavior === "auto") {
+        snapToBottom();
+        window.requestAnimationFrame(snapToBottom);
+        return;
+      }
       window.requestAnimationFrame(() => {
-        bottomRef.current?.scrollIntoView({ behavior, block: "end" });
+        bottomRef?.current?.scrollIntoView({ behavior, block: "end" });
       });
     },
-    [bottomRef]
+    [bottomRef, snapToBottom]
   );
+
+  useLayoutEffect(() => {
+    if (loading) {
+      hasInitialSnapRef.current = false;
+      prevCountRef.current = 0;
+      return;
+    }
+    if (itemCount <= 0) {
+      prevCountRef.current = 0;
+      return;
+    }
+
+    if (!hasInitialSnapRef.current) {
+      hasInitialSnapRef.current = true;
+      prevCountRef.current = itemCount;
+      snapToBottom();
+      window.requestAnimationFrame(snapToBottom);
+      return;
+    }
+
+    if (itemCount > prevCountRef.current) {
+      prevCountRef.current = itemCount;
+      scrollToBottom("smooth");
+    } else {
+      prevCountRef.current = itemCount;
+    }
+  }, [itemCount, loading, snapToBottom, scrollToBottom]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -29,7 +73,7 @@ export function useChatViewport(bottomRef) {
       if (window.scrollY !== 0) {
         window.scrollTo(0, 0);
       }
-      scrollToBottom("auto");
+      snapToBottom();
     };
 
     syncViewport();
@@ -46,7 +90,7 @@ export function useChatViewport(bottomRef) {
       }
       root.style.removeProperty("--chat-vvh");
     };
-  }, [scrollToBottom]);
+  }, [snapToBottom]);
 
   return scrollToBottom;
 }
